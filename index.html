@@ -317,11 +317,12 @@ const AUTO=[
 {id:"kokugo",name:"国語(漢字・ことば・敬語・文法・古文)",memo:"同音異義語、慣用句・ことわざ、古文の仮名づかい",gen:()=>{if(Math.random()<.2){const k=pick(KANA);return inQ("古文","歴史的仮名遣い「"+k[0]+"」を現代仮名遣いのひらがなで書こう",[k[1]],"ひらがな"+k[1].length+"文字")}return fromRow(pick(KOKU))}}];
 
 /* ===== 状態 ===== */
-const DEF_TASKS=[{id:"eikaiwa",name:"英会話レッスン",min:15,memo:"レッスンを最後まで受ける"},{id:"kome",name:"お米を炊く",min:15,memo:"お手伝い"},{id:"massage",name:"マッサージ",min:15,memo:"家族の肩や足をマッサージする"}];
-const DEF_SET={pass:80,qn:10,quizMin:15,cap:90,bonusCap:120,toiletDays:14,toiletMin:30,danceMin:60,decayMin:15,streakDays:5,streakMin:15,drop:30,recentDays:3,byScore:1,pin:null};
-const fresh=()=>({v:4,balance:0,day:"",earnedToday:0,usedToday:0,doneToday:{},log:[],pending:[],useReq:[],tasks:DEF_TASKS.map(t=>({...t})),questions:null,play:null,items:{skip:0,change:0},streak:0,lastDay:"",toiletNext:today(),seen:{},set:{...DEF_SET}});
+const DEF_TASKS=[{id:"eikaiwa",name:"英会話レッスン",min:10,memo:"レッスンを最後まで受ける"},{id:"kome",name:"お米を炊く",min:5,memo:"お手伝い"},{id:"massage",name:"マッサージ",min:10,memo:"家族の肩や足をマッサージする"}];
+const DEF_SET={pass:80,qn:10,quizMin:15,cap:60,bonusCap:90,toiletDays:14,toiletMin:30,danceMin:60,decayMin:10,streakDays:5,streakMin:10,drop:30,recentDays:3,byScore:1,scoreTbl:"6:2,7:4,8:5,9:6,10:8",pin:null};
+const fresh=()=>({v:5,balance:0,day:"",earnedToday:0,usedToday:0,doneToday:{},log:[],pending:[],useReq:[],tasks:DEF_TASKS.map(t=>({...t})),questions:null,play:null,items:{skip:0,change:0},streak:0,lastDay:"",toiletNext:today(),seen:{},set:{...DEF_SET}});
 const norm=d=>{const f=fresh();const s={...f,...(d||{})};s.set={...DEF_SET,...(d&&d.set||{})};for(const k of["log","pending","useReq","tasks"])if(!Array.isArray(s[k]))s[k]=f[k];if(!s.items||typeof s.items!=="object")s.items={skip:0,change:0};if(!s.doneToday||typeof s.doneToday!=="object")s.doneToday={};if(!s.seen||typeof s.seen!=="object")s.seen={};
-  if((s.v||1)<3){s.v=3;s.tasks=f.tasks;s.set.cap=90;s.set.bonusCap=120;delete s.set.capMode;s.pending=s.pending.filter(x=>f.tasks.some(t=>t.id===x.taskId));s.questions=null}if(s.v<4){s.v=4;if(!s.tasks.some(t=>t.id==="massage"||t.name==="マッサージ"))s.tasks=s.tasks.concat([{...DEF_TASKS[2]}])}return s};
+  if((s.v||1)<3){s.v=3;s.tasks=f.tasks;s.set.cap=90;s.set.bonusCap=120;delete s.set.capMode;s.pending=s.pending.filter(x=>f.tasks.some(t=>t.id===x.taskId));s.questions=null}if(s.v<4){s.v=4;if(!s.tasks.some(t=>t.id==="massage"||t.name==="マッサージ"))s.tasks=s.tasks.concat([{...DEF_TASKS[2]}])}
+  if(s.v<5){s.v=5;Object.assign(s.set,{cap:60,bonusCap:90,streakMin:10,decayMin:10,scoreTbl:DEF_SET.scoreTbl});const mm={eikaiwa:10,kome:5,massage:10};s.tasks=s.tasks.map(t=>mm[t.id]!=null?{...t,min:mm[t.id]}:t)}return s};
 let S=fresh();try{const l=localStorage.getItem("sgt-state");if(l)S=norm(JSON.parse(l))}catch(e){}
 let view="home",ref=null,writing=false,again=false,unlocked=0,qz=null;
 const customQ=()=>Array.isArray(S.questions)?S.questions.filter(r=>Array.isArray(r)&&r.length>=4):[];
@@ -374,15 +375,15 @@ function vHome(){
   if(toiletOn())h+=`<div class="card ev task" style="margin-top:20px"><div><b>イベント発生！トイレ掃除</b><span>やりとげると +${S.set.toiletMin}分(ボーナス)</span></div><button class="btn" data-go="mission">見に行く</button></div>`;
   const left=AUTO.filter(m=>!S.doneToday[m.id]).length;
   if(S.set.decayMin>0&&S.lastDay!==today())h+=`<div class="card task" style="margin-top:20px;border:2px solid var(--red)"><div><b>今日はまだミッションをやっていません</b><span>1つもやらないと、明日バンクから${S.set.decayMin}分へります</span></div><button class="btn red" data-go="mission">やる</button></div>`;
-  h+=`<h2 style="margin-top:28px">今日のミッション</h2><div class="card task"><div><b>自動採点ミッション あと${left}個</b><span>${S.set.pass}%以上で合格。${S.set.byScore?"点数に応じて最大":""} +${S.set.quizMin}分(1日1回ずつ)</span></div><button class="btn red" data-go="mission">ミッションへ</button></div>`;
+  h+=`<h2 style="margin-top:28px">今日のミッション</h2><div class="card task"><div><b>自動採点ミッション あと${left}個</b><span>${esc(tblText())}(10点満点・1日1回ずつ)</span></div><button class="btn red" data-go="mission">ミッションへ</button></div>`;
   h+=`<h3>アイテム</h3><div class="items"><div class="item"><b>${esc(S.items.skip||0)}</b>スキップチケット<br><small>テスト中に1問とばして正解あつかい</small></div><div class="item"><b>${esc(S.items.change||0)}</b>問題チェンジカード<br><small>テスト中に問題を別の問題に変える</small></div></div><p class="note">ミッション合格のとき、ときどき手に入ります。</p>`;
   h+=`<h3>通帳</h3>`+(S.log.length?`<ul class="log">`+S.log.slice(0,30).map(l=>`<li><time>${esc(hm(l.t))}</time><span>${esc(l.note)}</span><span class="p ${l.min>=0?"plus":"minus"}">${l.min>=0?"+":""}${esc(l.min)}分</span></li>`).join("")+`</ul>`:`<p class="note">まだ記録がありません。ミッションからスタート！</p>`);
   return h}
 
 function qText(q){return q.t==="o"?q.a.join(q.c==="並べかえ"?" ":" → "):q.a}
 function vQuiz(){
-  if(qz.done){const ok=qz.score/qz.n*100>=S.set.pass;
-    return `<h2>${qz.score} / ${qz.n}問 正解</h2><div class="card"><b>${ok?(qz.got?"合格！ +"+qz.got+"分 ゲット":"合格！(このミッションの時間は今日はもらい済み、または上限です)"):"あと少し！合格ラインは"+S.set.pass+"%"}</b>${qz.item?`<p style="margin:6px 0 0">${esc(IT[qz.item])} をGET！</p>`:""}</div>`+
+  if(qz.done){const ok=quizPrize(qz.score,qz.n)>0;
+    return `<h2>${qz.score} / ${qz.n}問 正解</h2><div class="card"><b>${ok?(qz.got?"合格！ +"+qz.got+"分 ゲット":"合格！(このミッションの時間は今日はもらい済み、または上限です)"):"あと少し！"+(tbl()[0]?tbl()[0][0]+"点から時間がもらえます":"")}</b>${qz.item?`<p style="margin:6px 0 0">${esc(IT[qz.item])} をGET！</p>`:""}</div>`+
     (qz.miss.length?`<h3>まちがえた問題</h3>`+qz.miss.map(q=>`<div class="card"><div style="white-space:pre-line">${esc(q.q)}</div><div style="font-weight:800;color:var(--red)">答え：${esc(qText(q))}</div></div>`).join(""):"")+
     `<div class="row" style="margin-top:14px"><button class="btn red" data-a="qstart" data-id="${esc(qz.mid)}">もう一度</button><button class="btn ghost" data-a="qquit">ミッション一覧へ</button></div>`}
   const q=qz.q,ans=qz.picked!=null;
@@ -399,7 +400,7 @@ function vQuiz(){
 
 function vMission(){
   if(qz)return vQuiz();
-  let h=`<h2>自動採点ミッション</h2><p class="note">${S.set.qn}問で${S.set.pass}%以上なら合格。${S.set.byScore?`点数に応じて1分単位で、満点なら +${S.set.quizMin}分(例：${S.set.qn}問中${Math.ceil(S.set.qn*S.set.pass/100)}問正解で +${quizPrize(Math.ceil(S.set.qn*S.set.pass/100),S.set.qn)}分)。`:`+${S.set.quizMin}分。`}それぞれ1日1回まで時間がもらえます(2回目からは練習)。</p>`+
+  let h=`<h2>自動採点ミッション</h2><p class="note">${S.set.qn}問を10点満点で採点して、${esc(tblText())}。それぞれ1日1回まで時間がもらえます(2回目からは練習)。</p>`+
     AUTO.map(m=>`<div class="card task"><div><b>${esc(m.name)}</b><span>${esc(m.memo)}</span>${S.doneToday[m.id]?`<span class="tag done">今日クリア</span>`:""}</div><button class="btn ${S.doneToday[m.id]?"ghost":"red"}" data-a="qstart" data-id="${m.id}">${S.doneToday[m.id]?"練習":"挑戦"}</button></div>`).join("");
   h+=`<h2 style="margin-top:28px">お手伝い・レッスン</h2><p class="note">終わったら「やった！」を押して、保護者にスマホを渡して暗証番号を入れてもらおう。</p>`;
   {const p=S.pending.some(x=>x.taskId==="dance");h+=`<div class="card ev task"><div><b>ダンス課題曲クリア</b><span>課題曲をクリアしたら +${S.set.danceMin}分。1日の上限に関係なく入ります</span></div><button class="btn" data-a="done" data-id="dance" ${p?"disabled":""}>${p?"承認待ち":"クリア！"}</button></div>`}
@@ -417,7 +418,7 @@ function vParent(){
   `<h3>時間・アイテムを手動で調整</h3><form id="adjf" class="row"><input id="adjm" type="number" step="5" value="15" style="width:110px" aria-label="分"><input id="adjn" placeholder="理由(例：テストでがんばった)" aria-label="理由"><button class="btn">追加</button></form><p class="note">マイナスの数で減らせます。手動の調整は1日の上限に数えません。</p>
   <div class="row"><button class="btn ghost sm" data-a="give" data-k="skip">スキップチケットをあげる</button><button class="btn ghost sm" data-a="give" data-k="change">問題チェンジカードをあげる</button><button class="btn ghost sm" data-a="toiletnow">トイレ掃除イベントを今すぐ発生</button></div>
   <h3>ルール</h3><form id="setf"><div class="grid2">`+
-  num("s1","合格ライン(%)",s.pass,10)+num("s2","テストの問題数",s.qn,3)+num("s3","満点でもらえる分",s.quizMin,1)+`<div><label for="s15">合格したときの時間</label><select id="s15"><option value="1" ${s.byScore?"selected":""}>点数に応じて1分単位</option><option value="0" ${s.byScore?"":"selected"}>点数に関係なく一律</option></select></div>`+num("s4","1日の上限(分)",s.cap,15)+num("s5","ボーナス込みの上限(分)",s.bonusCap,15)+num("s6","トイレ掃除イベントの間隔(日・土日に出ます)",s.toiletDays,1)+num("s7","トイレ掃除でもらえる分",s.toiletMin,1)+num("s13","ダンス課題曲クリアでもらえる分",s.danceMin,1)+num("s14","ミッションなしの日に減る分(0で止める)",s.decayMin,0)+num("s8","連続ボーナスの日数",s.streakDays,2)+num("s9","連続ボーナスの分",s.streakMin,1)+num("s10","アイテムが出る確率(%)",s.drop,0)+num("s12","同じ問題を出さない日数",s.recentDays,0)+
+  `<div style="grid-column:1/-1"><label for="s1">テストの点数ごとの分(10点満点で「点:分」をカンマ区切り)</label><input id="s1" style="width:100%" value="${esc(s.scoreTbl)}"></div>`+num("s2","テストの問題数",s.qn,3)+num("s4","1日の上限(分)",s.cap,15)+num("s5","ボーナス込みの上限(分)",s.bonusCap,15)+num("s6","トイレ掃除イベントの間隔(日・土日に出ます)",s.toiletDays,1)+num("s7","トイレ掃除でもらえる分",s.toiletMin,1)+num("s13","ダンス課題曲クリアでもらえる分",s.danceMin,1)+num("s14","ミッションなしの日に減る分(0で止める)",s.decayMin,0)+num("s8","連続ボーナスの日数",s.streakDays,2)+num("s9","連続ボーナスの分",s.streakMin,1)+num("s10","アイテムが出る確率(%)",s.drop,0)+num("s12","同じ問題を出さない日数",s.recentDays,0)+
   `<div><label for="s11">新しい暗証番号(変えるときだけ)</label><input id="s11" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div></div><button class="btn red" style="margin-top:12px">ルールを保存</button></form>
   <h3>お手伝い・レッスンの編集</h3><p class="note">1行に1つ「名前|分|メモ」。例：お風呂そうじ|15|浴そうを洗う</p><form id="taskf"><textarea id="tasks">${esc(S.tasks.map(t=>t.name+"|"+t.min+"|"+(t.memo||"")).join("\n"))}</textarea><button class="btn red" style="margin-top:8px">保存</button></form>
   <h3>社会の問題を追加</h3><p class="note">学校のワークやテスト範囲を、1行に1問「分野|問題|正解|まちがい1|まちがい2|まちがい3」で入れると社会ミックスに混ざります。いま追加した問題：${customQ().length}問</p><form id="qf"><textarea id="qtext" placeholder="歴史|鎌倉幕府を開いたのは？|源頼朝|足利尊氏|平清盛|徳川家康"></textarea><div class="row" style="margin-top:8px"><button class="btn red">追加</button><button class="btn ghost" type="button" data-a="qreset">追加した問題を消す</button></div></form>
@@ -435,8 +436,11 @@ function newQ(){const h=S.seen[qz.mid]||(S.seen[qz.mid]={}),lim=addDays(today(),
   const key=qkey(q);qz.seen.add(key);h[key]=today();const ks=Object.keys(h);if(ks.length>500)ks.sort((a,b)=>h[a]<h[b]?-1:1).slice(0,ks.length-500).forEach(k=>delete h[k]);return q}
 function setQ(q){qz.q=q;qz.picked=null;qz.sel=[];qz.right=false;qz.typed=""}
 /* 点数に応じて1分単位：満点でquizMin分、正答率に比例(四捨五入) */
-const quizPrize=(sc,n)=>S.set.byScore?Math.max(1,Math.round(S.set.quizMin*sc/n)):S.set.quizMin;
-function finish(){qz.done=true;roll();qz.got=0;qz.item=null;if(qz.score/qz.n*100>=S.set.pass){if(!S.doneToday[qz.mid]){qz.got=earn(quizPrize(qz.score,qz.n),qz.name+" 合格 "+qz.score+"/"+qz.n);if(qz.got){S.doneToday[qz.mid]=true;qz.item=drop(S.set.drop)}}save()}else render()}
+/* 点数表(10点満点に換算)：「6:2,7:4」=6点で2分、7点で4分。表にない低い点は0分 */
+const tbl=()=>String(S.set.scoreTbl||"").split(",").map(x=>x.split(":").map(Number)).filter(p=>p.length===2&&p.every(isFinite)).sort((a,b)=>a[0]-b[0]);
+const quizPrize=(sc,n)=>{const pts=sc/n*10+1e-9;let m=0;for(const[k,v]of tbl())if(pts>=k)m=v;return m};
+const tblText=()=>tbl().map(([k,v])=>k+"点 "+v+"分").join("・");
+function finish(){qz.done=true;roll();qz.got=0;qz.item=null;if(quizPrize(qz.score,qz.n)>0){if(!S.doneToday[qz.mid]){qz.got=earn(quizPrize(qz.score,qz.n),qz.name+" 合格 "+qz.score+"/"+qz.n);if(qz.got){S.doneToday[qz.mid]=true;qz.item=drop(S.set.drop)}}save()}else render()}
 
 document.addEventListener("click",e=>{
   const g=e.target.closest("[data-go]");if(g){view=g.dataset.go;render();scrollTo(0,0);return}
@@ -475,7 +479,7 @@ document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
   else if(f.id==="restf"){const v=$("#rest").value.trim();if(!v.startsWith("SGT1:"))return toast("バックアップの形式ではありません");try{const d=JSON.parse(v.slice(5));if(!d||typeof d!=="object"||typeof d.balance!=="number")throw 0;S=norm(d);toast("復元しました");save()}catch(e){toast("読み込めませんでした")}}
   else if(f.id==="ansf"){if(!qz||qz.picked!=null)return;const v=$("#ansin").value.trim();if(!v)return;qz.typed=v;qz.picked=1;qz.right=qz.q.alts.some(x=>nrm(x)===nrm(v));if(qz.right)qz.score++;else qz.miss.push(qz.q);render();const nb=document.querySelector('[data-a="next"]');if(nb)nb.focus()}
   else if(f.id==="adjf"){const m=Math.round(+$("#adjm").value||0);if(!m)return;S.balance=Math.max(0,S.balance+m);addLog(m,"保護者が調整："+($("#adjn").value||"").slice(0,40));save()}
-  else if(f.id==="setf"){const n=(id,lo)=>Math.max(lo,Math.round(+$(id).value||0));const cap=n("#s4",15);S.set={pass:Math.min(100,n("#s1",10)),qn:Math.min(50,n("#s2",3)),quizMin:n("#s3",1),byScore:$("#s15").value==="1"?1:0,cap,bonusCap:Math.max(cap,n("#s5",15)),toiletDays:n("#s6",1),toiletMin:n("#s7",1),danceMin:n("#s13",1),decayMin:n("#s14",0),streakDays:n("#s8",2),streakMin:n("#s9",1),drop:Math.min(100,n("#s10",0)),recentDays:Math.min(30,n("#s12",0)),pin:S.set.pin,pinH:S.set.pinH};const np=$("#s11").value.trim();if(np&&!/^\d{4}$/.test(np))return toast("暗証番号は数字4桁にしてください");(np?setPin(np):Promise.resolve()).then(()=>{toast("ルールを保存しました");save()})}
+  else if(f.id==="setf"){const n=(id,lo)=>Math.max(lo,Math.round(+$(id).value||0));const cap=n("#s4",15);S.set={pass:S.set.pass,scoreTbl:($("#s1").value||"").replace(/\s/g,"")||DEF_SET.scoreTbl,qn:Math.min(50,n("#s2",3)),quizMin:S.set.quizMin,byScore:1,cap,bonusCap:Math.max(cap,n("#s5",15)),toiletDays:n("#s6",1),toiletMin:n("#s7",1),danceMin:n("#s13",1),decayMin:n("#s14",0),streakDays:n("#s8",2),streakMin:n("#s9",1),drop:Math.min(100,n("#s10",0)),recentDays:Math.min(30,n("#s12",0)),pin:S.set.pin,pinH:S.set.pinH};const np=$("#s11").value.trim();if(np&&!/^\d{4}$/.test(np))return toast("暗証番号は数字4桁にしてください");(np?setPin(np):Promise.resolve()).then(()=>{toast("ルールを保存しました");save()})}
   else if(f.id==="taskf"){const t=$("#tasks").value.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(p=>p[0]).map((p,i)=>({id:"t"+i+"-"+p[0].slice(0,10),name:p[0].slice(0,40),min:Math.max(1,Math.round(+p[1]||15)),memo:(p[2]||"").slice(0,60)}));if(!t.length)return toast("1つ以上入れてください");S.tasks=t;toast("保存しました");save()}
   else if(f.id==="qf"){const add=$("#qtext").value.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(p=>p.length>=4&&p.every(Boolean)).map(p=>p.slice(0,6).map(x=>x.slice(0,120)));if(!add.length)return toast("形式：分野|問題|正解|まちがい1|まちがい2|まちがい3");S.questions=customQ().concat(add);toast(add.length+"問を追加しました");save()}
 });
