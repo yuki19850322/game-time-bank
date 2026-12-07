@@ -347,8 +347,9 @@ const hasPin=()=>!!(S.set.pinH||S.set.pin!=null);
 let pend=null;
 function ask(act){pend=act;$("#mt").textContent=act.title;$("#mm").textContent="保護者にスマホを渡して、4桁の暗証番号を入れてもらおう。";$("#mpin").value="";$("#modal").hidden=false;setTimeout(()=>$("#mpin").focus(),50)}
 function closeM(){$("#modal").hidden=true;pend=null}
-function approveTask(x){const gt=earn(x.min,x.name,x.bonus);let it=null;if(x.taskId==="toilet"){S.toiletNext=addDays(today(),S.set.toiletDays);S.items.skip=(S.items.skip||0)+1;it="skip"}else if(gt)it=drop(S.set.drop);if(gt)toast(x.name+" +"+gt+"分"+(it?"・"+IT[it]+"GET":""))}
+function approveTask(x){if(x.taskId!=="toilet"){if(taskDone(x.taskId)){toast("今日はもう承認済みです");return}S.taskDay=S.taskDay||{};S.taskDay[x.taskId]=today()}const gt=earn(x.min,x.name,x.bonus);let it=null;if(x.taskId==="toilet"){S.toiletNext=addDays(today(),S.set.toiletDays);S.items.skip=(S.items.skip||0)+1;it="skip"}else if(gt)it=drop(S.set.drop);if(gt)toast(x.name+" +"+gt+"分"+(it?"・"+IT[it]+"GET":""))}
 function redeem(m){if(!useOk(m)){toast("残高が足りません");return false}if(S.play){toast("いまゲーム中です。終了してからにしてください");return false}roll();S.balance-=m;S.usedToday+=m;S.play={endsAt:Date.now()+m*60000,min:m};addLog(-m,"ゲームに交換(保護者が承認)");toast(m+"分を引きました。タイマー開始");view="home";return true}
+const taskDone=id=>!!(S.taskDay&&S.taskDay[id]===today());
 const taskOf=id=>id==="toilet"?{id:"toilet",name:"トイレ掃除イベント",min:S.set.toiletMin,bonus:true}:S.tasks.find(t=>t.id===id);
 const toiletOn=()=>today()>=S.toiletNext;
 const fmt=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+":"+pad(s%60)};
@@ -394,7 +395,7 @@ function vMission(){
   h+=`<h2 style="margin-top:28px">お手伝い・レッスン</h2><p class="note">終わったら「やった！」を押して、保護者にスマホを渡して暗証番号を入れてもらおう。</p>`;
   if(toiletOn()){const p=S.pending.some(x=>x.taskId==="toilet");h+=`<div class="card ev task"><div><b>イベント：トイレ掃除</b><span>${S.set.toiletDays}日に1回のイベント。+${S.set.toiletMin}分(ボーナス、1日${S.set.bonusCap}分まで)</span></div><button class="btn" data-a="done" data-id="toilet" ${p?"disabled":""}>${p?"承認待ち":"やった！"}</button></div>`}
   else h+=`<p class="note">次のトイレ掃除イベント：${esc(S.toiletNext.replace(/^\d+-0?(\d+)-0?(\d+)$/,"$1月$2日"))}ごろ</p>`;
-  h+=S.tasks.map(t=>{const p=S.pending.some(x=>x.taskId===t.id&&x.day===today());return `<div class="card task"><div><b>${esc(t.name)}</b><span>${esc(t.memo||"")}　+${esc(t.min)}分</span></div><button class="btn red" data-a="done" data-id="${esc(t.id)}" ${p?"disabled":""}>${p?"承認待ち":"やった！"}</button></div>`}).join("");
+  h+=S.tasks.map(t=>{const p=S.pending.some(x=>x.taskId===t.id&&x.day===today()),dn=taskDone(t.id);return `<div class="card task"><div><b>${esc(t.name)}</b><span>${esc(t.memo||"")}　+${esc(t.min)}分(1日1回)</span>${dn?`<span class="tag done">今日クリア</span>`:""}</div><button class="btn ${dn?"ghost":"red"}" data-a="done" data-id="${esc(t.id)}" ${p||dn?"disabled":""}>${dn?"また明日":p?"承認待ち":"やった！"}</button></div>`}).join("");
   return h}
 
 function vParent(){
@@ -414,7 +415,7 @@ function vParent(){
   <h3>リセット</h3><button class="btn ghost" data-a="wipe">残高と記録をすべて消す</button>`}
 
 function vSetup(){return `<h2>はじめに</h2><p class="note">保護者の方が、承認に使う4桁の暗証番号を決めてください。お子さんがお手伝いやゲーム時間の承認を頼むとき、スマホを受け取ってこの番号を入れます。</p><form id="setupf"><label for="np1">暗証番号(数字4桁)</label><input id="np1" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><label for="np2">もう一度</label><input id="np2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"><div class="row" style="margin-top:12px"><button class="btn red">設定する</button></div></form>`}
-function render(){setTimeout(()=>{const i=document.getElementById("ansin");if(i&&!i.disabled)i.focus()},0);header();$("#view").innerHTML=hasPin()?{home:vHome,mission:vMission,parent:vParent}[view]():vSetup()}
+function render(){if(view!=="parent")unlocked=0;setTimeout(()=>{const i=document.getElementById("ansin");if(i&&!i.disabled)i.focus()},0);header();$("#view").innerHTML=hasPin()?{home:vHome,mission:vMission,parent:vParent}[view]():vSetup()}
 
 /* テスト進行 */
 const qkey=q=>(q.q+"|"+qText(q)).slice(0,90);
@@ -446,7 +447,7 @@ document.addEventListener("click",e=>{
   else if(a==="change"){if(!(S.items.change>0))return;S.items.change--;setQ(newQ());toast("問題をチェンジしました");save()}
   else if(a==="next"){if(qz.i+1<qz.n){qz.i++;setQ(newQ());render()}else finish()}
   else if(a==="qquit"){qz=null;render()}
-  else if(a==="done"){const t=taskOf(b.dataset.id);if(!t)return;ask({kind:"task",id:t.id,title:t.name+"をやった！ +"+t.min+"分"})}
+  else if(a==="done"){const t=taskOf(b.dataset.id);if(!t)return;if(t.id!=="toilet"&&taskDone(t.id))return toast("今日はもう承認済みです。また明日！");ask({kind:"task",id:t.id,title:t.name+"をやった！ +"+t.min+"分"})}
   else if(a==="ok"||a==="ng"){const i=S.pending.findIndex(x=>x.id===b.dataset.id);if(i<0)return;const x=S.pending.splice(i,1)[0];if(a==="ok")approveTask(x);save()}
   else if(a==="give"){const k=b.dataset.k;S.items[k]=(S.items[k]||0)+1;toast(IT[k]+"をあげました");save()}
   else if(a==="toiletnow"){S.toiletNext=today();toast("トイレ掃除イベントを発生させました");save()}
@@ -456,7 +457,7 @@ document.addEventListener("click",e=>{
   else if(a==="wipe"){if(b.dataset.sure){Object.assign(S,{balance:0,log:[],pending:[],useReq:[],earnedToday:0,usedToday:0,doneToday:{},play:null,items:{skip:0,change:0},streak:0,lastDay:""});toast("消しました");save()}else{b.dataset.sure="1";b.textContent="本当に消す(もう一度押す)";b.classList.add("red")}}
 });
 document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
-  if(f.id==="pinf"){checkPin($("#pin").value.trim()).then(ok=>{if(ok){unlocked=Date.now()+10*60000;render()}else toast("暗証番号がちがいます")})}
+  if(f.id==="pinf"){checkPin($("#pin").value.trim()).then(ok=>{if(ok){unlocked=Date.now()+3*60000;render()}else toast("暗証番号がちがいます")})}
   else if(f.id==="mform"){const p=pend;if(!p)return;checkPin($("#mpin").value.trim()).then(ok=>{if(!ok){$("#mpin").value="";return toast("暗証番号がちがいます")}closeM();if(p.kind==="use"){if(redeem(p.m))save()}else{const t=taskOf(p.id);if(!t)return;S.pending=S.pending.filter(x=>x.taskId!==t.id);approveTask({taskId:t.id,name:t.name,min:t.min,bonus:!!t.bonus});save()}})}
   else if(f.id==="setupf"){const a=$("#np1").value.trim(),b=$("#np2").value.trim();if(!/^\d{4}$/.test(a))return toast("数字4桁にしてください");if(a!==b)return toast("2回の入力がちがいます");setPin(a).then(()=>{toast("暗証番号を設定しました");save()})}
   else if(f.id==="restf"){const v=$("#rest").value.trim();if(!v.startsWith("SGT1:"))return toast("バックアップの形式ではありません");try{const d=JSON.parse(v.slice(5));if(!d||typeof d!=="object"||typeof d.balance!=="number")throw 0;S=norm(d);toast("復元しました");save()}catch(e){toast("読み込めませんでした")}}
@@ -466,7 +467,8 @@ document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
   else if(f.id==="taskf"){const t=$("#tasks").value.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(p=>p[0]).map((p,i)=>({id:"t"+i+"-"+p[0].slice(0,10),name:p[0].slice(0,40),min:Math.max(1,Math.round(+p[1]||15)),memo:(p[2]||"").slice(0,60)}));if(!t.length)return toast("1つ以上入れてください");S.tasks=t;toast("保存しました");save()}
   else if(f.id==="qf"){const add=$("#qtext").value.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(p=>p.length>=4&&p.every(Boolean)).map(p=>p.slice(0,6).map(x=>x.slice(0,120)));if(!add.length)return toast("形式：分野|問題|正解|まちがい1|まちがい2|まちがい3");S.questions=customQ().concat(add);toast(add.length+"問を追加しました");save()}
 });
-setInterval(()=>{if(!S.play||view!=="home")return;const el=$("#cd");if(!el)return;const left=S.play.endsAt-Date.now();if(left>0)el.textContent=fmt(left);else if(el.textContent!=="0:00")render()},1000);
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&unlocked){unlocked=0;if(view==="parent")render()}});
+setInterval(()=>{if(view==="parent"&&unlocked&&Date.now()>unlocked){unlocked=0;render()}if(!S.play||view!=="home")return;const el=$("#cd");if(!el)return;const left=S.play.endsAt-Date.now();if(left>0)el.textContent=fmt(left);else if(el.textContent!=="0:00")render()},1000);
 S=norm(S);render();
 (async()=>{try{if(!window.claude||!claude.use)return;const db=await claude.use("db");if(!db)return;ref=db.doc("app/state");setSync("読み込み中…");const tm=setTimeout(()=>setSync("つながりません。この端末に保存中"),10000);
   ref.onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(tm);setSync("クラウドに保存中")}if(s.exists&&!writing&&!s.metadata.hasPendingWrites){S=norm(JSON.parse(JSON.stringify(s.data())));if(!qz&&!(view==="parent"&&document.activeElement&&document.activeElement.matches("input,textarea")))render();else header()}},err=>{clearTimeout(tm);ref=null;setSync("この端末に保存中")})}catch(e){}})();
