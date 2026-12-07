@@ -347,11 +347,15 @@ const hasPin=()=>!!(S.set.pinH||S.set.pin!=null);
 let pend=null;
 function ask(act){pend=act;$("#mt").textContent=act.title;$("#mm").textContent="保護者にスマホを渡して、4桁の暗証番号を入れてもらおう。";$("#mpin").value="";$("#modal").hidden=false;setTimeout(()=>$("#mpin").focus(),50)}
 function closeM(){$("#modal").hidden=true;pend=null}
-function approveTask(x){if(x.taskId!=="toilet"){if(taskDone(x.taskId)){toast("今日はもう承認済みです");return}S.taskDay=S.taskDay||{};S.taskDay[x.taskId]=today()}const gt=earn(x.min,x.name,x.bonus);let it=null;if(x.taskId==="toilet"){S.toiletNext=addDays(today(),S.set.toiletDays);S.items.skip=(S.items.skip||0)+1;it="skip"}else if(gt)it=drop(S.set.drop);if(gt)toast(x.name+" +"+gt+"分"+(it?"・"+IT[it]+"GET":""))}
+function approveTask(x){if(x.taskId!=="toilet"){if(taskDone(x.taskId)){toast("今日はもう承認済みです");return}S.taskDay=S.taskDay||{};S.taskDay[x.taskId]=today()}const gt=earn(x.min,x.name,x.bonus);let it=null;if(x.taskId==="toilet"){S.toiletNext=addDays(satOf(today()),S.set.toiletDays);S.toiletForce="";S.items.skip=(S.items.skip||0)+1;it="skip"}else if(gt)it=drop(S.set.drop);if(gt)toast(x.name+" +"+gt+"分"+(it?"・"+IT[it]+"GET":""))}
 function redeem(m){if(!useOk(m)){toast("残高が足りません");return false}if(S.play){toast("いまゲーム中です。終了してからにしてください");return false}roll();S.balance-=m;S.usedToday+=m;S.play={endsAt:Date.now()+m*60000,min:m};addLog(-m,"ゲームに交換(保護者が承認)");toast(m+"分を引きました。タイマー開始");view="home";return true}
 const taskDone=id=>!!(S.taskDay&&S.taskDay[id]===today());
 const taskOf=id=>id==="toilet"?{id:"toilet",name:"トイレ掃除イベント",min:S.set.toiletMin,bonus:true}:S.tasks.find(t=>t.id===id);
-const toiletOn=()=>today()>=S.toiletNext;
+/* トイレ掃除：2週間に1回、土日だけ出る */
+const dow=ds=>{const[y,m,d]=ds.split("-").map(Number);return new Date(y,m-1,d).getDay()};
+const satOf=ds=>{const w=dow(ds);return addDays(ds,w===0?-1:6-w)};
+const toiletOn=()=>{const t=today(),w=dow(t);return S.toiletForce===t||(t>=S.toiletNext&&(w===0||w===6))};
+const toiletShow=()=>{const t=today();let d=S.toiletNext>t?S.toiletNext:t;d=satOf(d);if(d<S.toiletNext)d=addDays(d,7);return d};
 const fmt=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+":"+pad(s%60)};
 
 function header(){roll();$("#bal").innerHTML=esc(S.balance)+"<small>分</small>";const bc=S.set.bonusCap;$("#barI").style.width=Math.min(100,S.earnedToday/bc*100)+"%";$("#barM").style.left=(S.set.cap/bc*100)+"%";$("#today").textContent="今日かせいだ時間 "+S.earnedToday+" / "+S.set.cap+"分(ボーナスで"+bc+"分まで)";
@@ -393,8 +397,8 @@ function vMission(){
   let h=`<h2>自動採点ミッション</h2><p class="note">${S.set.qn}問で${S.set.pass}%以上なら +${S.set.quizMin}分。それぞれ1日1回まで時間がもらえます(2回目からは練習)。</p>`+
     AUTO.map(m=>`<div class="card task"><div><b>${esc(m.name)}</b><span>${esc(m.memo)}</span>${S.doneToday[m.id]?`<span class="tag done">今日クリア</span>`:""}</div><button class="btn ${S.doneToday[m.id]?"ghost":"red"}" data-a="qstart" data-id="${m.id}">${S.doneToday[m.id]?"練習":"挑戦"}</button></div>`).join("");
   h+=`<h2 style="margin-top:28px">お手伝い・レッスン</h2><p class="note">終わったら「やった！」を押して、保護者にスマホを渡して暗証番号を入れてもらおう。</p>`;
-  if(toiletOn()){const p=S.pending.some(x=>x.taskId==="toilet");h+=`<div class="card ev task"><div><b>イベント：トイレ掃除</b><span>${S.set.toiletDays}日に1回のイベント。+${S.set.toiletMin}分(ボーナス、1日${S.set.bonusCap}分まで)</span></div><button class="btn" data-a="done" data-id="toilet" ${p?"disabled":""}>${p?"承認待ち":"やった！"}</button></div>`}
-  else h+=`<p class="note">次のトイレ掃除イベント：${esc(S.toiletNext.replace(/^\d+-0?(\d+)-0?(\d+)$/,"$1月$2日"))}ごろ</p>`;
+  if(toiletOn()){const p=S.pending.some(x=>x.taskId==="toilet");h+=`<div class="card ev task"><div><b>イベント：トイレ掃除</b><span>${S.set.toiletDays}日に1回、土日だけのイベント。+${S.set.toiletMin}分(ボーナス、1日${S.set.bonusCap}分まで)</span></div><button class="btn" data-a="done" data-id="toilet" ${p?"disabled":""}>${p?"承認待ち":"やった！"}</button></div>`}
+  else h+=`<p class="note">次のトイレ掃除イベント：${esc(toiletShow().replace(/^\d+-0?(\d+)-0?(\d+)$/,"$1月$2日"))}(土)・翌日(日)</p>`;
   h+=S.tasks.map(t=>{const p=S.pending.some(x=>x.taskId===t.id&&x.day===today()),dn=taskDone(t.id);return `<div class="card task"><div><b>${esc(t.name)}</b><span>${esc(t.memo||"")}　+${esc(t.min)}分(1日1回)</span>${dn?`<span class="tag done">今日クリア</span>`:""}</div><button class="btn ${dn?"ghost":"red"}" data-a="done" data-id="${esc(t.id)}" ${p||dn?"disabled":""}>${dn?"また明日":p?"承認待ち":"やった！"}</button></div>`}).join("");
   return h}
 
@@ -407,7 +411,7 @@ function vParent(){
   `<h3>時間・アイテムを手動で調整</h3><form id="adjf" class="row"><input id="adjm" type="number" step="5" value="15" style="width:110px" aria-label="分"><input id="adjn" placeholder="理由(例：テストでがんばった)" aria-label="理由"><button class="btn">追加</button></form><p class="note">マイナスの数で減らせます。手動の調整は1日の上限に数えません。</p>
   <div class="row"><button class="btn ghost sm" data-a="give" data-k="skip">スキップチケットをあげる</button><button class="btn ghost sm" data-a="give" data-k="change">問題チェンジカードをあげる</button><button class="btn ghost sm" data-a="toiletnow">トイレ掃除イベントを今すぐ発生</button></div>
   <h3>ルール</h3><form id="setf"><div class="grid2">`+
-  num("s1","合格ライン(%)",s.pass,10)+num("s2","テストの問題数",s.qn,3)+num("s3","合格でもらえる分",s.quizMin,1)+num("s4","1日の上限(分)",s.cap,15)+num("s5","ボーナス込みの上限(分)",s.bonusCap,15)+num("s6","トイレ掃除イベントの間隔(日)",s.toiletDays,1)+num("s7","トイレ掃除でもらえる分",s.toiletMin,1)+num("s8","連続ボーナスの日数",s.streakDays,2)+num("s9","連続ボーナスの分",s.streakMin,1)+num("s10","アイテムが出る確率(%)",s.drop,0)+num("s12","同じ問題を出さない日数",s.recentDays,0)+
+  num("s1","合格ライン(%)",s.pass,10)+num("s2","テストの問題数",s.qn,3)+num("s3","合格でもらえる分",s.quizMin,1)+num("s4","1日の上限(分)",s.cap,15)+num("s5","ボーナス込みの上限(分)",s.bonusCap,15)+num("s6","トイレ掃除イベントの間隔(日・土日に出ます)",s.toiletDays,1)+num("s7","トイレ掃除でもらえる分",s.toiletMin,1)+num("s8","連続ボーナスの日数",s.streakDays,2)+num("s9","連続ボーナスの分",s.streakMin,1)+num("s10","アイテムが出る確率(%)",s.drop,0)+num("s12","同じ問題を出さない日数",s.recentDays,0)+
   `<div><label for="s11">新しい暗証番号(変えるときだけ)</label><input id="s11" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div></div><button class="btn red" style="margin-top:12px">ルールを保存</button></form>
   <h3>お手伝い・レッスンの編集</h3><p class="note">1行に1つ「名前|分|メモ」。例：お風呂そうじ|15|浴そうを洗う</p><form id="taskf"><textarea id="tasks">${esc(S.tasks.map(t=>t.name+"|"+t.min+"|"+(t.memo||"")).join("\n"))}</textarea><button class="btn red" style="margin-top:8px">保存</button></form>
   <h3>社会の問題を追加</h3><p class="note">学校のワークやテスト範囲を、1行に1問「分野|問題|正解|まちがい1|まちがい2|まちがい3」で入れると社会ミックスに混ざります。いま追加した問題：${customQ().length}問</p><form id="qf"><textarea id="qtext" placeholder="歴史|鎌倉幕府を開いたのは？|源頼朝|足利尊氏|平清盛|徳川家康"></textarea><div class="row" style="margin-top:8px"><button class="btn red">追加</button><button class="btn ghost" type="button" data-a="qreset">追加した問題を消す</button></div></form>
@@ -450,7 +454,7 @@ document.addEventListener("click",e=>{
   else if(a==="done"){const t=taskOf(b.dataset.id);if(!t)return;if(t.id!=="toilet"&&taskDone(t.id))return toast("今日はもう承認済みです。また明日！");ask({kind:"task",id:t.id,title:t.name+"をやった！ +"+t.min+"分"})}
   else if(a==="ok"||a==="ng"){const i=S.pending.findIndex(x=>x.id===b.dataset.id);if(i<0)return;const x=S.pending.splice(i,1)[0];if(a==="ok")approveTask(x);save()}
   else if(a==="give"){const k=b.dataset.k;S.items[k]=(S.items[k]||0)+1;toast(IT[k]+"をあげました");save()}
-  else if(a==="toiletnow"){S.toiletNext=today();toast("トイレ掃除イベントを発生させました");save()}
+  else if(a==="toiletnow"){S.toiletForce=today();toast("トイレ掃除イベントを発生させました");save()}
   else if(a==="lock"){unlocked=0;render()}
   else if(a==="backup"){const txt="SGT1:"+JSON.stringify(S);const done=()=>toast("コピーしました。メモ帳などに貼って保存してください");try{navigator.clipboard.writeText(txt).then(done,()=>{$("#rest").value=txt;toast("コピーできなかったので下の欄に出しました")})}catch(e){$("#rest").value=txt;toast("下の欄の文字をコピーしてください")}}
   else if(a==="qreset"){S.questions=null;toast("追加した問題を消しました");save()}
