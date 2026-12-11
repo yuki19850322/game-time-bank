@@ -310,19 +310,21 @@ const SCALC=[
 SCALC.push(...SCALC2);
 /* 自動採点ミッション */
 const AUTO=[
-{id:"eitan",name:"英単語(英検3級)",memo:"日本語を見て英語を書く(頭文字のヒントつき)",gen:()=>Math.random()<.85?vocabIn(WORDS,"英単語"):vocab(WORDS,"英単語")},
-{id:"eibun",name:"英文法・熟語・並べかえ",memo:"穴うめと熟語は書いて答える",gen:()=>{const r=Math.random();if(r<.35){const g=pick(GRAM);return inQ("文法",g[0]+"\n( )に入る語を書こう",[g[1]],enHint(g[1]),true)}if(r<.65){const e=pick(IDIOMS);return inQ("熟語","「"+e[1]+"」を英語で書こう",[e[0]],enHint(e[0]),true)}const o=pick(ORD),w=o[1].split(" ");if(!/^(I|Ken|Tom)$/.test(w[0]))w[0]=w[0].toLowerCase();return ordQ("並べかえ","日本語に合うように並べかえよう。\n"+o[0],w)}},
-{id:"shakai",name:"社会ミックス(地理・歴史・公民)",memo:"選択、漢字で書く、年代の並べかえ、資料",gen:()=>{if(Math.random()<.2){const o=pick(SOC_O);return ordQ(o[0],o[1],o[2])}return termQ(pick(SOC.concat(customQ())),.5)}},
-{id:"rika",name:"理科(中1〜中3・用語と計算)",memo:"生物・化学・物理・地学、漢字で書く問題も",gen:()=>Math.random()<.3?pick(SCALC)():termQ(pick(SCI),.35)},
-{id:"kokugo",name:"国語(漢字・ことば・敬語・文法・古文)",memo:"同音異義語、慣用句・ことわざ、古文の仮名づかい",gen:()=>{if(Math.random()<.2){const k=pick(KANA);return inQ("古文","歴史的仮名遣い「"+k[0]+"」を現代仮名遣いのひらがなで書こう",[k[1]],"ひらがな"+k[1].length+"文字")}return fromRow(pick(KOKU))}}];
+{id:"eitan",short:"英単語",name:"英単語(英検3級)",memo:"日本語を見て英語を書く(頭文字のヒントつき)",gen:()=>Math.random()<.85?vocabIn(WORDS,"英単語"):vocab(WORDS,"英単語")},
+{id:"eibun",short:"英文法",name:"英文法・熟語・並べかえ",memo:"穴うめと熟語は書いて答える",gen:()=>{const r=Math.random();if(r<.35){const g=pick(GRAM);return inQ("文法",g[0]+"\n( )に入る語を書こう",[g[1]],enHint(g[1]),true)}if(r<.65){const e=pick(IDIOMS);return inQ("熟語","「"+e[1]+"」を英語で書こう",[e[0]],enHint(e[0]),true)}const o=pick(ORD),w=o[1].split(" ");if(!/^(I|Ken|Tom)$/.test(w[0]))w[0]=w[0].toLowerCase();return ordQ("並べかえ","日本語に合うように並べかえよう。\n"+o[0],w)}},
+{id:"shakai",short:"社会",name:"社会ミックス(地理・歴史・公民)",memo:"選択、漢字で書く、年代の並べかえ、資料",gen:()=>{if(Math.random()<.2){const o=pick(SOC_O);return ordQ(o[0],o[1],o[2])}return termQ(pick(SOC.concat(customQ())),.5)}},
+{id:"rika",short:"理科",name:"理科(中1〜中3・用語と計算)",memo:"生物・化学・物理・地学、漢字で書く問題も",gen:()=>Math.random()<.3?pick(SCALC)():termQ(pick(SCI),.35)},
+{id:"kokugo",short:"国語",name:"国語(漢字・ことば・敬語・文法・古文)",memo:"同音異義語、慣用句・ことわざ、古文の仮名づかい",gen:()=>{if(Math.random()<.2){const k=pick(KANA);return inQ("古文","歴史的仮名遣い「"+k[0]+"」を現代仮名遣いのひらがなで書こう",[k[1]],"ひらがな"+k[1].length+"文字")}return fromRow(pick(KOKU))}}];
 
 /* ===== 状態 ===== */
 const DEF_TASKS=[{id:"eikaiwa",name:"英会話レッスン",min:10,memo:"レッスンを最後まで受ける"},{id:"kome",name:"お米を炊く",min:5,memo:"お手伝い"},{id:"massage",name:"マッサージ",min:10,memo:"家族の肩や足をマッサージする"}];
-const DEF_SET={pass:80,qn:10,quizMin:15,cap:60,bonusCap:90,toiletDays:14,toiletMin:30,danceMin:60,decayMin:10,ekwMin:30,ekwDays:"0123456",lateStop:"23:45",streakDays:5,streakMin:10,drop:30,recentDays:3,byScore:1,scoreTbl:"6:2,7:4,8:5,9:6,10:8",pin:null};
-const fresh=()=>({v:5,balance:0,day:"",earnedToday:0,usedToday:0,doneToday:{},log:[],pending:[],useReq:[],tasks:DEF_TASKS.map(t=>({...t})),questions:null,play:null,items:{skip:0,change:0},streak:0,lastDay:"",toiletNext:today(),seen:{},set:{...DEF_SET}});
+const DEF_SET={pass:80,qn:10,quizMin:15,cap:60,bonusCap:90,toiletDays:14,toiletMin:30,danceMin:60,decayMin:0,subjMin:10,minBal:-60,sloppyPts:3,sloppySec:4,slowSec:45,awaySec:20,sloppyMin:5,ekwMin:30,ekwDays:"0123456",lateStop:"23:45",streakDays:5,streakMin:10,drop:30,recentDays:3,byScore:1,scoreTbl:"6:2,7:4,8:5,9:6,10:8",pin:null};
+const fresh=()=>({v:6,tried:{},triedSince:today(),balance:0,day:"",earnedToday:0,usedToday:0,doneToday:{},log:[],pending:[],useReq:[],tasks:DEF_TASKS.map(t=>({...t})),questions:null,play:null,items:{skip:0,change:0},streak:0,lastDay:"",toiletNext:today(),seen:{},set:{...DEF_SET}});
 const norm=d=>{const f=fresh();const s={...f,...(d||{})};s.set={...DEF_SET,...(d&&d.set||{})};for(const k of["log","pending","useReq","tasks"])if(!Array.isArray(s[k]))s[k]=f[k];if(!s.items||typeof s.items!=="object")s.items={skip:0,change:0};if(!s.doneToday||typeof s.doneToday!=="object")s.doneToday={};if(!s.seen||typeof s.seen!=="object")s.seen={};
   if((s.v||1)<3){s.v=3;s.tasks=f.tasks;s.set.cap=90;s.set.bonusCap=120;delete s.set.capMode;s.pending=s.pending.filter(x=>f.tasks.some(t=>t.id===x.taskId));s.questions=null}if(s.v<4){s.v=4;if(!s.tasks.some(t=>t.id==="massage"||t.name==="マッサージ"))s.tasks=s.tasks.concat([{...DEF_TASKS[2]}])}
-  if(s.v<5){s.v=5;Object.assign(s.set,{cap:60,bonusCap:90,streakMin:10,decayMin:10,scoreTbl:DEF_SET.scoreTbl});const mm={eikaiwa:10,kome:5,massage:10};s.tasks=s.tasks.map(t=>mm[t.id]!=null?{...t,min:mm[t.id]}:t)}return s};
+  if(s.v<5){s.v=5;Object.assign(s.set,{cap:60,bonusCap:90,streakMin:10,decayMin:10,scoreTbl:DEF_SET.scoreTbl});const mm={eikaiwa:10,kome:5,massage:10};s.tasks=s.tasks.map(t=>mm[t.id]!=null?{...t,min:mm[t.id]}:t)}
+  if(s.v<6){s.v=6;s.tried=s.tried||{};s.triedSince=today();Object.assign(s.set,{decayMin:0,subjMin:10,minBal:-60})}
+  if(s.set.subjMin===5)s.set.subjMin=10;if(s.set.slowSec==null)s.set.slowSec=45;if(s.set.awaySec==null)s.set.awaySec=20;return s};
 let S=fresh();try{const l=localStorage.getItem("sgt-state");if(l)S=norm(JSON.parse(l))}catch(e){}
 let view="home",ref=null,writing=false,again=false,unlocked=0,qz=null;
 const customQ=()=>Array.isArray(S.questions)?S.questions.filter(r=>Array.isArray(r)&&r.length>=4):[];
@@ -331,10 +333,15 @@ function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clea
 function roll(){if(S.day!==today()){S.day=today();S.earnedToday=0;S.usedToday=0;S.doneToday={};decay()}}
 /* 毎日やらないと減る：ミッションを1つも達成しなかった日ごとに decayMin 分へらす(0分未満にはしない) */
 function decay(){const y=addDays(today(),-1);if(!S.decayThru){S.decayThru=y;return}let d=addDays(S.decayThru,1),lost=0,n=0;
-  while(d<=y&&n<60){if(d!==S.lastDay&&S.set.decayMin>0){const c=Math.min(S.set.decayMin,S.balance);if(c>0){S.balance-=c;lost+=c;S.log.unshift({t:Date.now(),min:-c,note:d.replace(/^\d+-0?(\d+)-0?(\d+)$/,"$1/$2")+" ミッションなし"})}}
-    if(S.set.ekwMin>0&&String(S.set.ekwDays).includes(String(dow(d)))&&!(S.taskDay&&S.taskDay.eikaiwa===d)){const c=Math.min(S.set.ekwMin,S.balance);if(c>0){S.balance-=c;lost+=c;S.log.unshift({t:Date.now(),min:-c,note:d.replace(/^\d+-0?(\d+)-0?(\d+)$/,"$1/$2")+" 英会話なし"})}}
+  const md=x=>x.replace(/^\d+-0?(\d+)-0?(\d+)$/,"$1/$2");
+  /* 罰：バンクは minBal(既定 -60分)まで下がる */
+  const pen=(c,note)=>{c=Math.min(c,Math.max(0,S.balance-S.set.minBal));if(c>0){S.balance-=c;lost+=c;S.log.unshift({t:Date.now(),min:-c,note})}};
+  while(d<=y&&n<60){
+    if(d!==S.lastDay&&S.set.decayMin>0)pen(S.set.decayMin,md(d)+" ミッションなし");
+    if(S.set.subjMin>0&&d>=(S.triedSince||"9")){const miss=AUTO.filter(m=>!(S.tried&&S.tried[m.id]===d));if(miss.length)pen(S.set.subjMin*miss.length,md(d)+" 未挑戦："+miss.map(m=>m.short).join("・"))}
+    if(S.set.ekwMin>0&&String(S.set.ekwDays).includes(String(dow(d)))&&!(S.taskDay&&S.taskDay.eikaiwa===d))pen(S.set.ekwMin,md(d)+" 英会話なし");
     d=addDays(d,1);n++}
-  S.decayThru=y;if(lost){S.log=S.log.slice(0,200);setTimeout(()=>{toast("ミッションをやらなかった日があったので "+lost+"分へりました");save()},300)}}
+  S.decayThru=y;if(lost){S.log=S.log.slice(0,200);setTimeout(()=>{toast("やらなかったミッションがあったので "+lost+"分へりました");save()},300)}}
 function addLog(min,note){S.log.unshift({t:Date.now(),min,note});S.log=S.log.slice(0,200)}
 async function flush(){if(!ref)return;if(writing){again=true;return}writing=true;try{await ref.set(JSON.parse(JSON.stringify(S)))}catch(e){setSync(e&&e.code==="invalid_argument"?"保存できません(閲覧のみの権限)":"保存に失敗。もう一度お試しを")}writing=false;if(again){again=false;flush()}}
 function save(){try{localStorage.setItem("sgt-state",JSON.stringify(S))}catch(e){}flush();render()}
@@ -367,7 +374,7 @@ const toiletOn=()=>{const t=today(),w=dow(t);return S.toiletForce===t||(t>=S.toi
 const toiletShow=()=>{const t=today();let d=S.toiletNext>t?S.toiletNext:t;d=satOf(d);if(d<S.toiletNext)d=addDays(d,7);return d};
 const fmt=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+":"+pad(s%60)};
 
-function header(){roll();$("#bal").innerHTML=esc(S.balance)+"<small>分</small>";const bc=S.set.bonusCap;$("#barI").style.width=Math.min(100,S.earnedToday/bc*100)+"%";$("#barM").style.left=(S.set.cap/bc*100)+"%";$("#today").textContent="今日かせいだ時間 "+S.earnedToday+" / "+S.set.cap+"分(ボーナスで"+bc+"分まで)";
+function header(){roll();$("#bal").innerHTML=(S.balance<0?"−"+esc(-S.balance):esc(S.balance))+"<small>分</small>";const bc=S.set.bonusCap;$("#barI").style.width=Math.min(100,S.earnedToday/bc*100)+"%";$("#barM").style.left=(S.set.cap/bc*100)+"%";$("#today").textContent="今日かせいだ時間 "+S.earnedToday+" / "+S.set.cap+"分(ボーナスで"+bc+"分まで)";
   $("#streak").textContent="連続 "+(S.lastDay===today()||S.lastDay===addDays(today(),-1)?S.streak:0)+"日";$("#inv").textContent="スキップ "+(S.items.skip||0)+"・チェンジ "+(S.items.change||0);
   for(const b of document.querySelectorAll("#tabs button"))b.classList.toggle("on",b.dataset.v===view)}
 
@@ -380,6 +387,9 @@ function vHome(){
   const left=AUTO.filter(m=>!S.doneToday[m.id]).length;
   if(!S.play&&isLate())h+=`<p class="note" style="color:var(--red);font-weight:800">${esc(S.set.lateStop)}以降はゲーム時間に交換できません。また明日！</p>`;
   if(S.set.ekwMin>0&&String(S.set.ekwDays).includes(String(dow(today())))&&!taskDone("eikaiwa"))h+=`<div class="card task" style="margin-top:20px;border:2px solid var(--red)"><div><b>今日の英会話はまだです</b><span>やらないと、明日バンクから${S.set.ekwMin}分へります</span></div><button class="btn red" data-go="mission">やる</button></div>`;
+  if(S.balance<=S.set.minBal)h+=`<div class="card" style="margin-top:20px;background:#000;color:#fff;text-align:center"><div style="font-size:30px;font-weight:800">ゲーム削除</div><p style="margin:6px 0 0">バンクが −${esc(-S.balance)}分 になりました。保護者と話し合おう。</p></div>`;
+  else if(S.balance<0)h+=`<div class="card task" style="margin-top:20px;background:var(--ng);color:#fff"><div><b>バンクがマイナス ${esc(-S.balance)}分</b><span style="color:#fff">ミッションで取り返すまで、ゲーム時間には交換できません。${S.balance<=S.set.minBal/2?"あと"+esc(S.balance-S.set.minBal)+"分で「ゲーム削除」！":""}</span></div></div>`;
+  {const miss=S.set.subjMin>0?AUTO.filter(m=>!(S.tried&&S.tried[m.id]===today())):[];if(miss.length)h+=`<div class="card task" style="margin-top:12px;border:2px solid var(--red)"><div><b>まだ挑戦していない教科：${esc(miss.map(m=>m.short).join("・"))}</b><span>挑戦しないと、明日1教科につき${S.set.subjMin}分へります。いい加減にやるとその場でマイナスです</span></div><button class="btn red" data-go="mission">やる</button></div>`}
   if(S.set.decayMin>0&&S.lastDay!==today())h+=`<div class="card task" style="margin-top:20px;border:2px solid var(--red)"><div><b>今日はまだミッションをやっていません</b><span>1つもやらないと、明日バンクから${S.set.decayMin}分へります</span></div><button class="btn red" data-go="mission">やる</button></div>`;
   h+=`<h2 style="margin-top:28px">今日のミッション</h2><div class="card task"><div><b>自動採点ミッション あと${left}個</b><span>${esc(tblText())}(10点満点・1日1回ずつ)</span></div><button class="btn red" data-go="mission">ミッションへ</button></div>`;
   h+=`<h3>アイテム</h3><div class="items"><div class="item"><b>${esc(S.items.skip||0)}</b>スキップチケット<br><small>テスト中に1問とばして正解あつかい</small></div><div class="item"><b>${esc(S.items.change||0)}</b>問題チェンジカード<br><small>テスト中に問題を別の問題に変える</small></div></div><p class="note">ミッション合格のとき、ときどき手に入ります。</p>`;
@@ -387,13 +397,16 @@ function vHome(){
   return h}
 
 function qText(q){return q.t==="o"?q.a.join(q.c==="並べかえ"?" ":" → "):q.a}
+const WHY={get low(){return S.set.sloppyPts+"点以下はマイナスです。"},get fast(){return "急ぎすぎ(1問"+S.set.sloppySec+"秒未満)はマイナスです。"},get slow(){return "時間オーバー(制限 "+fmtS(S.set.qn*S.set.slowSec)+")は調べているとみなします。"},get away(){return "テスト中にアプリを"+S.set.awaySec+"秒以上はなれたので、調べているとみなします。"}};
+function fmtS(t){t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}
+function qLeft(){return qz.n*S.set.slowSec-(Date.now()-qz.t0)/1000}
 function vQuiz(){
   if(qz.done){const ok=quizPrize(qz.score,qz.n)>0;
-    return `<h2>${qz.score} / ${qz.n}問 正解</h2><div class="card"><b>${ok?(qz.got?"合格！ +"+qz.got+"分 ゲット":"合格！(このミッションの時間は今日はもらい済み、または上限です)"):"あと少し！"+(tbl()[0]?tbl()[0][0]+"点から時間がもらえます":"")}</b>${qz.item?`<p style="margin:6px 0 0">${esc(IT[qz.item])} をGET！</p>`:""}</div>`+
+    return qz.sloppy?`<h2>${qz.score} / ${qz.n}問 正解</h2><div class="card" style="background:var(--ng);color:#fff"><b>${qz.why==="slow"||qz.why==="away"?"調べながらやったと判定":"いい加減にやったので"} −${esc(qz.lost||0)}分</b><p style="margin:6px 0 0">${esc(WHY[qz.why]||"")}　この教科は「挑戦した」ことになりません。自分の力でやり直そう！</p></div><div class="row" style="margin-top:14px"><button class="btn red" data-a="qstart" data-id="${esc(qz.mid)}">やり直す</button><button class="btn ghost" data-a="qquit">ミッション一覧へ</button></div>`:`<h2>${qz.score} / ${qz.n}問 正解</h2><div class="card"><b>${ok?(qz.got?"合格！ +"+qz.got+"分 ゲット":"合格！(このミッションの時間は今日はもらい済み、または上限です)"):"あと少し！"+(tbl()[0]?tbl()[0][0]+"点から時間がもらえます":"")}</b>${qz.item?`<p style="margin:6px 0 0">${esc(IT[qz.item])} をGET！</p>`:""}</div>`+
     (qz.miss.length?`<h3>まちがえた問題</h3>`+qz.miss.map(q=>`<div class="card"><div style="white-space:pre-line">${esc(q.q)}</div><div style="font-weight:800;color:var(--red)">答え：${esc(qText(q))}</div></div>`).join(""):"")+
     `<div class="row" style="margin-top:14px"><button class="btn red" data-a="qstart" data-id="${esc(qz.mid)}">もう一度</button><button class="btn ghost" data-a="qquit">ミッション一覧へ</button></div>`}
   const q=qz.q,ans=qz.picked!=null;
-  let h=`<p class="prog">${esc(qz.name)}　${qz.i+1} / ${qz.n}問目・${esc(q.c)}　正解 ${qz.score}</p><div class="q">${esc(q.q)}</div>`;
+  let h=`<p class="prog">${esc(qz.name)}　${qz.i+1} / ${qz.n}問目・${esc(q.c)}　正解 ${qz.score}${S.set.slowSec>0&&S.set.sloppyMin>0?`　<span id="qt">${qLeft()>0?"残り "+fmtS(qLeft()):"時間オーバー"}</span>`:""}</p>${qz.i===0&&!qz.ans&&S.set.sloppyMin>0?`<p class="prog" style="margin-top:0">自分の力で！ アプリを離れたり時間オーバーすると「調べている」判定でマイナス</p>`:""}<div class="q">${esc(q.q)}</div>`;
   if(q.t==="i"){h+=`<p class="note">ヒント：${esc(q.hint||"")}</p><form id="ansf" class="row"><input id="ansin" style="flex:1 1 220px" ${q.en?'autocapitalize="off" autocorrect="off" spellcheck="false" lang="en"':''} autocomplete="off" value="${esc(qz.typed||"")}" ${ans?"disabled":""} aria-label="答え"><button class="btn red" ${ans?"disabled":""}>答える</button></form>`;
     if(ans)h+=`<p style="font-weight:800;color:${qz.right?"var(--ok)":"var(--red)"}">${qz.right?"正解！":"答え："+esc(q.a)}</p>`}
   else if(q.t==="m")h+=`<div class="opts">`+q.opts.map((o,i)=>`<button class="opt ${ans?(o===q.a?"ok":(i===qz.picked?"ng":"")):""}" data-a="pick" data-i="${i}" ${ans?"disabled":""}>${esc(o)}</button>`).join("")+`</div>`;
@@ -425,7 +438,7 @@ function vParent(){
   `<h3>時間・アイテムを手動で調整</h3><form id="adjf" class="row"><input id="adjm" type="number" step="5" value="15" style="width:110px" aria-label="分"><input id="adjn" placeholder="理由(例：テストでがんばった)" aria-label="理由"><button class="btn">追加</button></form><p class="note">マイナスの数で減らせます。手動の調整は1日の上限に数えません。</p>
   <div class="row"><button class="btn ghost sm" data-a="give" data-k="skip">スキップチケットをあげる</button><button class="btn ghost sm" data-a="give" data-k="change">問題チェンジカードをあげる</button><button class="btn ghost sm" data-a="toiletnow">トイレ掃除イベントを今すぐ発生</button></div>
   <h3>ルール</h3><form id="setf"><div class="grid2">`+
-  `<div style="grid-column:1/-1"><label for="s1">テストの点数ごとの分(10点満点で「点:分」をカンマ区切り)</label><input id="s1" style="width:100%" value="${esc(s.scoreTbl)}"></div>`+num("s2","テストの問題数",s.qn,3)+num("s4","1日の上限(分)",s.cap,15)+num("s5","ボーナス込みの上限(分)",s.bonusCap,15)+num("s6","トイレ掃除イベントの間隔(日・土日に出ます)",s.toiletDays,1)+num("s7","トイレ掃除でもらえる分",s.toiletMin,1)+num("s13","ダンス課題曲クリアでもらえる分",s.danceMin,1)+num("s14","ミッションなしの日に減る分(0で止める)",s.decayMin,0)+num("s16","英会話をしなかった日に減る分(0で止める)",s.ekwMin,0)+`<div style="grid-column:1/-1"><label>英会話をやる曜日(やらないと減る)</label><div class="row">${"日月火水木金土".split("").map((c,i)=>`<label style="display:flex;gap:4px;align-items:center;margin:0;color:var(--ink)"><input type="checkbox" class="ekd" value="${i}" ${String(s.ekwDays).includes(String(i))?"checked":""} style="min-height:auto;width:22px;height:22px">${c}</label>`).join("")}</div></div><div><label for="s17">この時刻以降は交換できない</label><input id="s17" type="time" value="${esc(s.lateStop)}"></div>`+num("s8","連続ボーナスの日数",s.streakDays,2)+num("s9","連続ボーナスの分",s.streakMin,1)+num("s10","アイテムが出る確率(%)",s.drop,0)+num("s12","同じ問題を出さない日数",s.recentDays,0)+
+  `<div style="grid-column:1/-1"><label for="s1">テストの点数ごとの分(10点満点で「点:分」をカンマ区切り)</label><input id="s1" style="width:100%" value="${esc(s.scoreTbl)}"></div>`+num("s2","テストの問題数",s.qn,3)+num("s4","1日の上限(分)",s.cap,15)+num("s5","ボーナス込みの上限(分)",s.bonusCap,15)+num("s6","トイレ掃除イベントの間隔(日・土日に出ます)",s.toiletDays,1)+num("s7","トイレ掃除でもらえる分",s.toiletMin,1)+num("s13","ダンス課題曲クリアでもらえる分",s.danceMin,1)+num("s14","ミッションなしの日に減る分(0で止める)",s.decayMin,0)+num("s16","英会話をしなかった日に減る分(0で止める)",s.ekwMin,0)+num("s18","挑戦しなかった教科1つにつき減る分(0で止める)",s.subjMin,0)+num("s20","いい加減とみなす点数(10点満点でこの点以下)",s.sloppyPts,0)+num("s21","いい加減とみなす速さ(1問あたり秒未満)",s.sloppySec,0)+num("s23","調べているとみなす遅さ(1問あたり平均この秒数を超える・0で止める)",s.slowSec,0)+num("s24","テスト中にアプリを離れたら調べている判定(秒・0で止める)",s.awaySec,0)+num("s22","いい加減・調べているときに減る分(0で止める)",s.sloppyMin,0)+`<div><label for="s19">バンクの下限(マイナス、分)</label><input id="s19" type="number" max="0" value="${esc(s.minBal)}"></div>`+`<div style="grid-column:1/-1"><label>英会話をやる曜日(やらないと減る)</label><div class="row">${"日月火水木金土".split("").map((c,i)=>`<label style="display:flex;gap:4px;align-items:center;margin:0;color:var(--ink)"><input type="checkbox" class="ekd" value="${i}" ${String(s.ekwDays).includes(String(i))?"checked":""} style="min-height:auto;width:22px;height:22px">${c}</label>`).join("")}</div></div><div><label for="s17">この時刻以降は交換できない</label><input id="s17" type="time" value="${esc(s.lateStop)}"></div>`+num("s8","連続ボーナスの日数",s.streakDays,2)+num("s9","連続ボーナスの分",s.streakMin,1)+num("s10","アイテムが出る確率(%)",s.drop,0)+num("s12","同じ問題を出さない日数",s.recentDays,0)+
   `<div><label for="s11">新しい暗証番号(変えるときだけ)</label><input id="s11" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div></div><button class="btn red" style="margin-top:12px">ルールを保存</button></form>
   <h3>お手伝い・レッスンの編集</h3><p class="note">1行に1つ「名前|分|メモ」。例：お風呂そうじ|15|浴そうを洗う</p><form id="taskf"><textarea id="tasks">${esc(S.tasks.map(t=>t.name+"|"+t.min+"|"+(t.memo||"")).join("\n"))}</textarea><button class="btn red" style="margin-top:8px">保存</button></form>
   <h3>社会の問題を追加</h3><p class="note">学校のワークやテスト範囲を、1行に1問「分野|問題|正解|まちがい1|まちがい2|まちがい3」で入れると社会ミックスに混ざります。いま追加した問題：${customQ().length}問</p><form id="qf"><textarea id="qtext" placeholder="歴史|鎌倉幕府を開いたのは？|源頼朝|足利尊氏|平清盛|徳川家康"></textarea><div class="row" style="margin-top:8px"><button class="btn red">追加</button><button class="btn ghost" type="button" data-a="qreset">追加した問題を消す</button></div></form>
@@ -447,7 +460,14 @@ function setQ(q){qz.q=q;qz.picked=null;qz.sel=[];qz.right=false;qz.typed=""}
 const tbl=()=>String(S.set.scoreTbl||"").split(",").map(x=>x.split(":").map(Number)).filter(p=>p.length===2&&p.every(isFinite)).sort((a,b)=>a[0]-b[0]);
 const quizPrize=(sc,n)=>{const pts=sc/n*10+1e-9;let m=0;for(const[k,v]of tbl())if(pts>=k)m=v;return m};
 const tblText=()=>tbl().map(([k,v])=>k+"点 "+v+"分").join("・");
-function finish(){qz.done=true;roll();qz.got=0;qz.item=null;if(quizPrize(qz.score,qz.n)>0){if(!S.doneToday[qz.mid]){qz.got=earn(quizPrize(qz.score,qz.n),qz.name+" 合格 "+qz.score+"/"+qz.n);if(qz.got){S.doneToday[qz.mid]=true;qz.item=drop(S.set.drop)}}save()}else render()}
+function finish(){qz.done=true;roll();
+  /* いい加減判定：10点満点で sloppyPts 点以下、または1問あたり sloppySec 秒未満で終えた */
+  /* 調べている判定：1問あたり平均 slowSec 秒を超えた、またはテスト中にアプリを awaySec 秒以上離れた */
+  const secs=(Date.now()-qz.t0)/1000,st=S.set;
+  qz.why=st.sloppyMin<=0?"":qz.score/qz.n*10<=st.sloppyPts?"low":secs<qz.n*st.sloppySec?"fast":st.slowSec>0&&secs>qz.n*st.slowSec?"slow":st.awaySec>0&&(qz.away||0)/1000>=st.awaySec?"away":"";
+  qz.sloppy=!!qz.why;
+  if(qz.sloppy){const c=Math.min(st.sloppyMin,Math.max(0,S.balance-st.minBal));S.balance-=c;addLog(-c,qz.name+(qz.why==="slow"||qz.why==="away"?" 調べている判定":" いい加減"));qz.lost=c;save();return}
+  S.tried=S.tried||{};S.tried[qz.mid]=today();qz.got=0;qz.item=null;if(quizPrize(qz.score,qz.n)>0){if(!S.doneToday[qz.mid]){qz.got=earn(quizPrize(qz.score,qz.n),qz.name+" 合格 "+qz.score+"/"+qz.n);if(qz.got){S.doneToday[qz.mid]=true;qz.item=drop(S.set.drop)}}save()}else render()}
 
 document.addEventListener("click",e=>{
   const g=e.target.closest("[data-go]");if(g){view=g.dataset.go;render();scrollTo(0,0);return}
@@ -460,7 +480,7 @@ document.addEventListener("click",e=>{
   else if(a==="uok"||a==="redeem"){let m;if(a==="uok"){const x=S.useReq.find(x=>x.id===b.dataset.id);if(!x)return;m=x.min}else m=+b.dataset.m;
     if(redeem(m)){if(a==="uok")S.useReq=S.useReq.filter(x=>x.id!==b.dataset.id);save()}}
   else if(a==="endplay"){const left=S.play?Math.floor((S.play.endsAt-Date.now())/60000):0;if(left>0){S.balance+=left;S.usedToday=Math.max(0,S.usedToday-left);addLog(left,"早めに終了(返却)")}S.play=null;save()}
-  else if(a==="qstart"){const m=AUTO.find(x=>x.id===b.dataset.id);if(!m)return;qz={mid:m.id,name:m.name,gen:m.gen,n:S.set.qn,i:0,score:0,miss:[],seen:new Set()};setQ(newQ());view="mission";render();scrollTo(0,0)}
+  else if(a==="qstart"){const m=AUTO.find(x=>x.id===b.dataset.id);if(!m)return;qz={mid:m.id,name:m.name,gen:m.gen,n:S.set.qn,i:0,score:0,miss:[],seen:new Set(),t0:Date.now()};setQ(newQ());view="mission";render();scrollTo(0,0)}
   else if(a==="pick"){qz.picked=+b.dataset.i;if(qz.q.opts[qz.picked]===qz.q.a)qz.score++;else qz.miss.push(qz.q);render()}
   else if(a==="sel"){qz.sel.push(+b.dataset.i);render()}
   else if(a==="unsel"){qz.sel.splice(+b.dataset.k,1);render()}
@@ -486,13 +506,13 @@ document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
   else if(f.id==="restf"){const v=$("#rest").value.trim();if(!v.startsWith("SGT1:"))return toast("バックアップの形式ではありません");try{const d=JSON.parse(v.slice(5));if(!d||typeof d!=="object"||typeof d.balance!=="number")throw 0;S=norm(d);toast("復元しました");save()}catch(e){toast("読み込めませんでした")}}
   else if(f.id==="ansf"){if(!qz||qz.picked!=null)return;const v=$("#ansin").value.trim();if(!v)return;qz.typed=v;qz.picked=1;qz.right=qz.q.alts.some(x=>nrm(x)===nrm(v));if(qz.right)qz.score++;else qz.miss.push(qz.q);render();const nb=document.querySelector('[data-a="next"]');if(nb)nb.focus()}
   else if(f.id==="schf"){const sc=Math.round(+$("#schs").value);if(!(sc>=0&&sc<=100))return toast("0〜100の点数を入れてください");const m=schMin(sc);if(!m)return toast("85点以上で時間がもらえます。次がんばろう！");ask({kind:"task",id:"school",sc,title:"小テスト "+sc+"点 +"+m+"分"})}
-  else if(f.id==="adjf"){const m=Math.round(+$("#adjm").value||0);if(!m)return;S.balance=Math.max(0,S.balance+m);addLog(m,"保護者が調整："+($("#adjn").value||"").slice(0,40));save()}
-  else if(f.id==="setf"){const n=(id,lo)=>Math.max(lo,Math.round(+$(id).value||0));const cap=n("#s4",15);S.set={pass:S.set.pass,scoreTbl:($("#s1").value||"").replace(/\s/g,"")||DEF_SET.scoreTbl,qn:Math.min(50,n("#s2",3)),quizMin:S.set.quizMin,byScore:1,cap,bonusCap:Math.max(cap,n("#s5",15)),toiletDays:n("#s6",1),toiletMin:n("#s7",1),danceMin:n("#s13",1),decayMin:n("#s14",0),ekwMin:n("#s16",0),ekwDays:[...document.querySelectorAll(".ekd:checked")].map(x=>x.value).join(""),lateStop:$("#s17").value||"",streakDays:n("#s8",2),streakMin:n("#s9",1),drop:Math.min(100,n("#s10",0)),recentDays:Math.min(30,n("#s12",0)),pin:S.set.pin,pinH:S.set.pinH};const np=$("#s11").value.trim();if(np&&!/^\d{4}$/.test(np))return toast("暗証番号は数字4桁にしてください");(np?setPin(np):Promise.resolve()).then(()=>{toast("ルールを保存しました");save()})}
+  else if(f.id==="adjf"){const m=Math.round(+$("#adjm").value||0);if(!m)return;S.balance=Math.max(S.set.minBal,S.balance+m);addLog(m,"保護者が調整："+($("#adjn").value||"").slice(0,40));save()}
+  else if(f.id==="setf"){const n=(id,lo)=>Math.max(lo,Math.round(+$(id).value||0));const cap=n("#s4",15);S.set={pass:S.set.pass,scoreTbl:($("#s1").value||"").replace(/\s/g,"")||DEF_SET.scoreTbl,qn:Math.min(50,n("#s2",3)),quizMin:S.set.quizMin,byScore:1,cap,bonusCap:Math.max(cap,n("#s5",15)),toiletDays:n("#s6",1),toiletMin:n("#s7",1),danceMin:n("#s13",1),decayMin:n("#s14",0),ekwMin:n("#s16",0),subjMin:n("#s18",0),sloppyPts:n("#s20",0),sloppySec:n("#s21",0),slowSec:n("#s23",0),awaySec:n("#s24",0),sloppyMin:n("#s22",0),minBal:Math.min(0,Math.round(+$("#s19").value||0)),ekwDays:[...document.querySelectorAll(".ekd:checked")].map(x=>x.value).join(""),lateStop:$("#s17").value||"",streakDays:n("#s8",2),streakMin:n("#s9",1),drop:Math.min(100,n("#s10",0)),recentDays:Math.min(30,n("#s12",0)),pin:S.set.pin,pinH:S.set.pinH};const np=$("#s11").value.trim();if(np&&!/^\d{4}$/.test(np))return toast("暗証番号は数字4桁にしてください");(np?setPin(np):Promise.resolve()).then(()=>{toast("ルールを保存しました");save()})}
   else if(f.id==="taskf"){const t=$("#tasks").value.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(p=>p[0]).map((p,i)=>({id:"t"+i+"-"+p[0].slice(0,10),name:p[0].slice(0,40),min:Math.max(1,Math.round(+p[1]||15)),memo:(p[2]||"").slice(0,60)}));if(!t.length)return toast("1つ以上入れてください");S.tasks=t;toast("保存しました");save()}
   else if(f.id==="qf"){const add=$("#qtext").value.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(p=>p.length>=4&&p.every(Boolean)).map(p=>p.slice(0,6).map(x=>x.slice(0,120)));if(!add.length)return toast("形式：分野|問題|正解|まちがい1|まちがい2|まちがい3");S.questions=customQ().concat(add);toast(add.length+"問を追加しました");save()}
 });
-document.addEventListener("visibilitychange",()=>{if(document.hidden&&unlocked){unlocked=0;if(view==="parent")render()}});
-setInterval(()=>{if(view==="parent"&&unlocked&&Date.now()>unlocked){unlocked=0;render()}if(!S.play||view!=="home")return;const el=$("#cd");if(!el)return;const left=S.play.endsAt-Date.now();if(left>0)el.textContent=fmt(left);else if(el.textContent!=="0:00")render()},1000);
+document.addEventListener("visibilitychange",()=>{if(qz&&view==="mission"&&!qz.done){if(document.hidden)qz.hid=Date.now();else if(qz.hid){qz.away=(qz.away||0)+Date.now()-qz.hid;qz.hid=0}}if(document.hidden&&unlocked){unlocked=0;if(view==="parent")render()}});
+setInterval(()=>{const qt=$("#qt");if(qt&&qz){const l=qLeft();qt.textContent=l>0?"残り "+fmtS(l):"時間オーバー";qt.style.color=l<60?"var(--ng)":""}if(view==="parent"&&unlocked&&Date.now()>unlocked){unlocked=0;render()}if(!S.play||view!=="home")return;const el=$("#cd");if(!el)return;const left=S.play.endsAt-Date.now();if(left>0)el.textContent=fmt(left);else if(el.textContent!=="0:00")render()},1000);
 S=norm(S);render();
 (async()=>{try{if(!window.claude||!claude.use)return;const db=await claude.use("db");if(!db)return;ref=db.doc("app/state");setSync("読み込み中…");const tm=setTimeout(()=>setSync("つながりません。この端末に保存中"),10000);
   ref.onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(tm);setSync("クラウドに保存中")}if(s.exists&&!writing&&!s.metadata.hasPendingWrites){S=norm(JSON.parse(JSON.stringify(s.data())));if(!qz&&!(view==="parent"&&document.activeElement&&document.activeElement.matches("input,textarea")))render();else header()}},err=>{clearTimeout(tm);ref=null;setSync("この端末に保存中")})}catch(e){}})();
