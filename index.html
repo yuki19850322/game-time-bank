@@ -291,13 +291,13 @@ const vocab=(list,c)=>{const e=pick(list),o=shuffle(list.filter(x=>x!==e)).slice
 const nrm=v=>String(v).normalize("NFKC").toLowerCase().replace(/[\s・･]/g,"").replace(/[’‘]/g,"'");
 const inQ=(c,q,alts,hint,en)=>({t:"i",c,q,a:alts[0],alts,hint,en:!!en});
 const enHint=a=>a.split(" ").map(w=>/^[AB]$/.test(w)?w:w[0]+"_".repeat(w.length-1)).join(" ")+"　("+a.replace(/ /g,"").length+"文字)";
-const vocabIn=(list,c)=>{const e=pick(list);return inQ(c,"「"+e[1]+"」を英語で書こう",[e[0]],enHint(e[0]),true)};
+const vocabIn=(list,c)=>{const e=pick(list);return inQ(c,"「"+e[1]+"」を英語で書こう",[e[0],...list.filter(x=>x[1]===e[1]&&x[0]!==e[0]).map(x=>x[0])],HARD?"("+e[0].replace(/ /g,"").length+"文字)":enHint(e[0]),true)};
 /* 用語を漢字・カタカナで書く問題にできるか */
 const altsOf=a=>{const m=a.match(/^(.+?)[(（](.+?)[)）](.*)$/);return m?[m[1]+m[3],m[2],a]:[a]};
 const canIn=a=>{const b=a.replace(/[(（].*?[)）]/g,"");return /^[\u3005\u4e00-\u9fff\u30a0-\u30ff・ー]{2,10}$/.test(b)};
 const XALT={"違憲審査権":["違憲立法審査権"],"高松市":["高松"],"細胞呼吸":["呼吸"],"日比谷焼き打ち事件":["日比谷焼打ち事件","日比谷焼打事件"],"永仁の徳政令":["徳政令"],"鎖国":[]};
 const kanjiQ=(r,label)=>{const al=altsOf(r[2]).concat(XALT[r[2]]||[]);return inQ(r[0]+" "+label,r[1],al,label+"で書こう("+al[0].replace(/・/g,"").length+"文字)")};
-const termQ=(r,p)=>canIn(r[2])&&/[\u4e00-\u9fff]/.test(r[2])&&Math.random()<p?kanjiQ(r,"漢字"):fromRow(r);
+const termQ=(r,p)=>canIn(r[2])&&/[\u4e00-\u9fff]/.test(r[2])&&(HARD||Math.random()<p)?kanjiQ(r,"漢字"):fromRow(r);
 /* 理科の計算：自動生成 */
 const SCALC=[
 ()=>{const R=pick([2,4,5,10,20,25]),I=pick([0.2,0.4,0.5,1.5,2,3]),V=r2(R*I);return mc("物理 計算",`${R}Ωの抵抗に${I}Aの電流が流れている。抵抗にかかる電圧は何V？`,V+"V",[r2(R/I)+"V",r2(I/R)+"V",r2(R+I)+"V",r2(V*10)+"V"])},
@@ -308,23 +308,332 @@ const SCALC=[
 ()=>{const cu=pick([0.8,1.2,2.0,2.4,4.0,6.0]),ox=r2(cu*1.25);return mc("化学 計算",`銅と酸素は 4:1 の質量の比で結びつく。銅${cu}gを完全に酸化させると、酸化銅は何gできる？`,ox+"g",[r2(cu*0.25)+"g",r2(cu*0.8)+"g",r2(cu*5)+"g",r2(cu+1)+"g"])}];
 
 SCALC.push(...SCALC2);
+/* ===== 追加の問題(12/19) ===== */
+SOC.push(
+["地理","赤道と同じ緯度0度の線を基準に、北側の緯度を何という？","北緯","南緯","東経","西経"],
+["地理","地球の表面で、陸地と海洋の面積の比はおよそいくつ？","3:7","5:5","7:3","1:9"],
+["地理","世界で最も面積が大きい国は？","ロシア","カナダ","中国","アメリカ"],
+["地理","1年中気温が高く、雨が多い気候帯は？","熱帯","乾燥帯","温帯","冷帯(亜寒帯)"],
+["地理","シベリアなどに広がる、針葉樹の大きな森林は？","タイガ","サバナ","ステップ","ツンドラ"],
+["地理","イスラム教の聖典は？","コーラン","聖書","経典","ヴェーダ"],
+["地理","インドで多くの人が信仰している宗教は？","ヒンドゥー教","イスラム教","仏教","キリスト教"],
+["地理","中国で、人口増加をおさえるために2015年まで行われていた政策は？","一人っ子政策","改革開放政策","経済特区","西部大開発"],
+["地理","韓国の首都は？","ソウル","プサン","ピョンヤン","ペキン"],
+["地理","アフリカで生産量が世界的に多い、チョコレートの原料は？","カカオ","コーヒー","茶","綿花"],
+["地理","アメリカ南部の北緯37度付近から南に広がる、先端技術産業がさかんな地域は？","サンベルト","シリコンバレー","プレーリー","グレートプレーンズ"],
+["地理","アメリカのサンフランシスコ近くにある、ICT企業が集まる地域は？","シリコンバレー","サンベルト","ウォール街","ハリウッド"],
+["地理","ブラジルで、さとうきびなどからつくられる燃料は？","バイオエタノール","石油","石炭","天然ガス"],
+["地理","オーストラリアの北西部で多く産出され、日本へも輸出される鉱産資源は？","鉄鉱石","石油","銅","金"],
+["地理","日本の国土のうち、山地の割合はおよそどれくらい？","約4分の3","約2分の1","約4分の1","約10分の1"],
+["地理","日本列島の太平洋側を北上する暖流は？","黒潮(日本海流)","親潮(千島海流)","リマン海流","対馬海流"],
+["地理","日本の人口が最も多い都道府県は？","東京都","大阪府","神奈川県","愛知県"],
+["地理","人口が減って、地域社会の維持が難しくなっている状態は？","過疎","過密","少子化","都市化"],
+["地理","北海道の先住民族は？","アイヌの人々","琉球の人々","アボリジニ","マオリ"],
+["地理","沖縄県で、家のまわりに石垣をめぐらせたり屋根を低くしたりしているのは何に備えるため？","台風","大雪","地震","干ばつ"],
+["地理","愛知県豊田市を中心にさかんな工業は？","自動車工業","鉄鋼業","石油化学工業","造船業"],
+["地理","関東地方の台地に広がる、富士山などの火山灰が積もった赤土の層は？","関東ローム","シラス","カルデラ","扇状地"],
+["地理","九州南部に広がる、火山の噴出物が積もった台地は？","シラス台地","関東ローム","カルデラ","三角州"],
+["地理","阿蘇山に見られる、噴火で火口付近がくぼんでできた地形は？","カルデラ","扇状地","三角州","リアス海岸"],
+["地理","大都市の周辺で、新鮮な野菜などを生産して出荷する農業は？","近郊農業","促成栽培","抑制栽培","輪作"],
+["地理","地形図で、2万5千分の1の地図上の4cmは、実際の距離では何m？","1000m","100m","250m","2500m"],
+["地理","地形図の地図記号「卍」が表すものは？","寺院","神社","病院","郵便局"],
+["地理","地形図の地図記号「文」が表すものは？","小・中学校","高等学校","市役所","図書館"],
+["歴史","古代エジプトで使われた、ナイル川のはんらんの時期を知るためにつくられた暦は？","太陽暦","太陰暦","十干十二支","グレゴリオ暦"],
+["歴史","中国の殷で使われた、亀の甲や牛の骨に刻まれた文字は？","甲骨文字","くさび形文字","象形文字","アルファベット"],
+["歴史","3世紀に、邪馬台国の女王卑弥呼が使いを送った中国の国は？","魏","漢","隋","唐"],
+["歴史","大阪府にある日本最大の前方後円墳は？","大仙(大山)古墳","稲荷山古墳","高松塚古墳","石舞台古墳"],
+["歴史","中大兄皇子と中臣鎌足が蘇我氏をたおして始めた政治改革は？","大化の改新","壬申の乱","承久の乱","建武の新政"],
+["歴史","奈良時代、6歳以上の男女に口分田をあたえたしくみは？","班田収授法","墾田永年私財法","地租改正","太閤検地"],
+["歴史","聖武天皇が国ごとに建てさせた寺は？","国分寺","法隆寺","延暦寺","中尊寺"],
+["歴史","平安時代に最澄が開いた仏教の宗派は？","天台宗","真言宗","浄土宗","禅宗"],
+["歴史","天皇の位をゆずった上皇が中心となって行う政治は？","院政","摂関政治","執権政治","幕藩体制"],
+["歴史","武士として初めて太政大臣になった人物は？","平清盛","源頼朝","足利義満","織田信長"],
+["歴史","鎌倉時代、念仏を唱えれば救われると説いた浄土宗を開いた人物は？","法然","親鸞","日蓮","栄西"],
+["歴史","1338年に京都に幕府を開いた人物は？","足利尊氏","足利義満","源頼朝","後醍醐天皇"],
+["歴史","15世紀、琉球を統一して中継貿易で栄えた国は？","琉球王国","高麗","朝鮮","明"],
+["歴史","室町時代に、農民が団結して借金の帳消しなどを求めた行動は？","土一揆","打ちこわし","米騒動","百姓一揆"],
+["歴史","1549年に来日し、キリスト教を伝えた宣教師は？","フランシスコ・ザビエル","ルター","コロンブス","ペリー"],
+["歴史","織田信長が足利義昭を追放して滅ぼした幕府は？","室町幕府","鎌倉幕府","江戸幕府","明治政府"],
+["歴史","豊臣秀吉が全国の田畑の広さやよしあしを調べたことを何という？","太閤検地","刀狩","地租改正","班田収授"],
+["歴史","江戸時代、長崎の出島で貿易を許されたヨーロッパの国は？","オランダ","スペイン","ポルトガル","イギリス"],
+["歴史","江戸時代、朝鮮から将軍の代がわりなどに来日した使節は？","朝鮮通信使","遣唐使","遣隋使","岩倉使節団"],
+["歴史","5代将軍徳川綱吉の時代に栄えた、上方中心の町人文化は？","元禄文化","化政文化","国風文化","桃山文化"],
+["歴史","『解体新書』を出版した人物は？","杉田玄白","本居宣長","伊能忠敬","葛飾北斎"],
+["歴史","全国を測量して正確な日本地図をつくった人物は？","伊能忠敬","杉田玄白","本居宣長","間宮林蔵"],
+["歴史","1837年、大阪で貧しい人々を救うために乱を起こした元役人は？","大塩平八郎","西郷隆盛","坂本龍馬","田沼意次"],
+["歴史","1858年の日米修好通商条約で、日本に不利だった点の1つは？","領事裁判権を認めた","関税を自由に決められた","開港しなかった","賠償金を受け取った"],
+["歴史","薩長同盟の仲立ちをした土佐藩出身の人物は？","坂本龍馬","西郷隆盛","木戸孝允","勝海舟"],
+["歴史","明治政府が、富国強兵のために近代的な工場を建てるなどした政策は？","殖産興業","文明開化","地租改正","徴兵令"],
+["歴史","群馬県につくられた官営の製糸工場は？","富岡製糸場","八幡製鉄所","足尾銅山","大阪紡績会社"],
+["歴史","大日本帝国憲法の草案をつくり、初代内閣総理大臣になった人物は？","伊藤博文","大隈重信","板垣退助","山県有朋"],
+["歴史","日清戦争の賠償金の一部で建てられた、福岡県の製鉄所は？","八幡製鉄所","富岡製糸場","釜石製鉄所","足尾銅山"],
+["歴史","1911年に関税自主権の完全な回復に成功した外務大臣は？","小村寿太郎","陸奥宗光","伊藤博文","岩倉具視"],
+["歴史","第一次世界大戦後に、平和を守るためにつくられた国際組織は？","国際連盟","国際連合","NATO","ASEAN"],
+["歴史","1923年、東京や横浜に大きな被害をもたらした災害は？","関東大震災","阪神・淡路大震災","濃尾地震","東日本大震災"],
+["歴史","1931年、日本軍が南満州鉄道の線路を爆破したことから始まった戦いは？","満州事変","日中戦争","日露戦争","シベリア出兵"],
+["歴史","1932年、海軍の青年将校が犬養毅首相を暗殺した事件は？","五・一五事件","二・二六事件","米騒動","大逆事件"],
+["歴史","第二次世界大戦後、日本の占領政策を進めた連合国軍の最高司令官は？","マッカーサー","ルーズベルト","チャーチル","トルーマン"],
+["歴史","1951年、サンフランシスコ平和条約と同じ日に結ばれた条約は？","日米安全保障条約","日ソ共同宣言","日韓基本条約","日中共同声明"],
+["歴史","アメリカとソ連が直接戦わずに対立した状態は？","冷戦","第二次世界大戦","ベトナム戦争","朝鮮戦争"],
+["歴史","1989年、冷戦の象徴だった壁が取りこわされた都市は？","ベルリン","モスクワ","ワシントン","パリ"],
+["公民","日本国憲法が施行されたのはいつ？","1947年5月3日","1946年11月3日","1945年8月15日","1951年9月8日"],
+["公民","日本国憲法で、天皇は日本国と日本国民統合の何とされている？","象徴","元首","主権者","代表"],
+["公民","日本国憲法第9条で定められているのは？","戦争の放棄","国民主権","生存権","表現の自由"],
+["公民","国民の三大義務は、勤労・納税と何？","子どもに普通教育を受けさせる義務","選挙に行く義務","兵役の義務","憲法を守る義務"],
+["公民","日本で選挙権が得られる年齢は？","18歳以上","20歳以上","25歳以上","16歳以上"],
+["公民","1つの選挙区から1人の代表を選ぶ選挙制度は？","小選挙区制","比例代表制","大選挙区制","中選挙区制"],
+["公民","政党の得票数に応じて議席を配分する選挙制度は？","比例代表制","小選挙区制","大選挙区制","普通選挙"],
+["公民","選挙区によって、議員1人あたりの有権者数に差があることで生じる問題は？","一票の格差","政治の腐敗","投票率の上昇","少子高齢化"],
+["公民","内閣が国会の信任にもとづいて成立し、国会に対して責任を負うしくみは？","議院内閣制","大統領制","三審制","二院制"],
+["公民","衆議院議員の任期は？","4年","6年","3年","5年"],
+["公民","参議院議員の任期は？","6年","4年","3年","5年"],
+["公民","内閣総理大臣を指名するのは？","国会","天皇","内閣","最高裁判所"],
+["公民","罪を犯した疑いのある人を裁判所に訴えるのは？","検察官","弁護人","裁判官","警察官"],
+["公民","個人と個人の間の争いを解決する裁判は？","民事裁判","刑事裁判","行政裁判","弾劾裁判"],
+["公民","地方公共団体の財源のうち、国から使いみちを指定されずに配られるお金は？","地方交付税交付金","国庫支出金","地方税","地方債"],
+["公民","商品の価格に税金が含まれ、納める人と負担する人がちがう税は？","間接税","直接税","所得税","住民税"],
+["公民","株式会社で、株主が出席して会社の方針を決める最高機関は？","株主総会","取締役会","労働組合","監査役"],
+["公民","物価が上がり続け、お金の価値が下がる現象は？","インフレーション","デフレーション","バブル","不景気"],
+["公民","日本銀行が「銀行の銀行」とよばれる理由は？","一般の銀行にお金を貸したり、預金を受け入れたりするから","個人の預金を集めるから","税金を集めるから","紙幣を外国と交換するから"],
+["公民","国際連合の本部がある都市は？","ニューヨーク","ジュネーブ","パリ","ロンドン"],
+["公民","政府開発援助をアルファベットで何という？","ODA","NGO","PKO","WHO"],
+["公民","発展途上国の生産者から適正な価格で商品を買う取り組みは？","フェアトレード","自由貿易","保護貿易","クーリング・オフ"],
+["公民","太陽光・風力など、くり返し使えるエネルギーは？","再生可能エネルギー","化石燃料","原子力","火力"]);
+SOC_O.push(
+["歴史","古い順に並べよう",["卑弥呼が魏に使いを送る","大仙古墳がつくられる","十七条の憲法","大化の改新"]],
+["歴史","古い順に並べよう",["平清盛が太政大臣になる","鎌倉幕府が開かれる","承久の乱","元寇"]],
+["歴史","古い順に並べよう",["鉄砲の伝来","キリスト教の伝来","室町幕府の滅亡","本能寺の変"]],
+["歴史","古い順に並べよう",["ペリー来航","日米修好通商条約","大政奉還","戊辰戦争"]],
+["歴史","古い順に並べよう",["関東大震災","満州事変","五・一五事件","日中戦争"]],
+["歴史","古い順に並べよう",["ポツダム宣言の受諾","日本国憲法の公布","サンフランシスコ平和条約","日本の国際連合加盟"]],
+["歴史","古い順に並べよう",["米騒動","普通選挙法の成立","世界恐慌","太平洋戦争の開始"]],
+["地理","人口が多い順に並べよう(2020年代)",["インド","中国","アメリカ","日本"]],
+["地理","日本の島を面積が大きい順に並べよう",["本州","北海道","九州","四国"]],
+["公民","裁判の流れを順に並べよう(三審制・地方裁判所から)",["地方裁判所","高等裁判所","最高裁判所","判決の確定"]]);
+WORDS.push(["above","～の上に"],["across","～を横切って"],["actually","実際は"],["address","住所"],["afraid","こわがって"],["airport","空港"],["alone","ひとりで"],["along","～に沿って"],["anyway","とにかく"],["appear","現れる"],["arrive","到着する"],["autumn","秋"],["bake","(パンなどを)焼く"],["band","バンド"],["bath","入浴"],["beautiful","美しい"],["begin","始める"],["behind","～の後ろに"],["below","～の下に"],["between","(2つ)の間に"],["blanket","毛布"],["boring","退屈な"],["brave","勇敢な"],["break","こわす"],["breakfast","朝食"],["brush","みがく"],["business","仕事"],["busy","忙しい"],["calendar","カレンダー"],["cancel","取り消す"],["captain","キャプテン"],["center","中心"],["change","変える"],["check","確認する"],["child","子ども"],["clerk","店員"],["clever","かしこい"],["close","閉める"],["cloudy","くもりの"],["comic","マンガ"],["company","会社"],["contest","コンテスト"],["cook","料理する"],["country","国"],["cousin","いとこ"],["cover","おおう"],["cross","渡る"],["cry","泣く"],["dark","暗い"],["date","日付"],["deep","深い"],["dentist","歯医者"],["design","デザイン"],["dish","皿"],["doctor","医者"],["dollar","ドル"],["drop","落とす"],["early","早く"],["east","東"],["easy","簡単な"],["either","どちらか"],["else","ほかに"],["email","Eメール"],["energy","エネルギー"],["engineer","技師"],["enjoy","楽しむ"],["evening","夕方"],["everyone","みんな"],["example","例"],["excited","わくわくした"],["excuse","許す"],["fact","事実"],["fall","落ちる"],["far","遠くに"],["farm","農場"],["fast","速く"],["feel","感じる"],["fever","熱"],["few","少しの"],["field","畑"],["fight","戦う"],["fill","満たす"],["find","見つける"],["fine","元気な"],["fire","火"],["floor","床"],["flower","花"],["fly","飛ぶ"],["foot","足"],["free","ひまな"],["fresh","新鮮な"],["friendly","親しみやすい"],["full","いっぱいの"],["fun","楽しみ"],["garden","庭"],["gate","門"],["gift","贈り物"],["goal","目標"],["government","政府"],["grandmother","祖母"],["ground","地面"],["guest","客"],["guide","案内する"],["habit","習慣"],["happen","起こる"],["hard","一生けんめいに"],["health","健康"],["hear","聞こえる"],["history","歴史"],["hobby","趣味"],["hold","持つ"],["holiday","休日"],["hungry","おなかがすいた"],["idea","考え"],["inside","～の中に"],["interesting","おもしろい"],["kind","親切な"],["kitchen","台所"],["lake","湖"],["large","大きい"],["last","最後の"],["late","遅れた"],["leave","去る"],["lesson","授業"],["life","生活"],["light","軽い"],["line","列"],["listen","聞く"],["local","地元の"],["lonely","さびしい"],["loud","(声が)大きい"],["lucky","幸運な"],["map","地図"],["meal","食事"],["mean","意味する"],["meet","会う"],["middle","真ん中"],["minute","分"],["miss","乗り遅れる"],["money","お金"],["moon","月"],["move","引っ越す"],["musician","音楽家"],["near","～の近くに"],["need","必要とする"],["neighbor","近所の人"],["never","一度も～ない"],["news","知らせ"],["north","北"],["nurse","看護師"],["ocean","海"],["office","事務所"],["often","しばしば"],["once","一度"],["open","開ける"],["other","ほかの"],["outside","外で"],["own","自分自身の"],["paint","(絵の具で)描く"],["pass","手渡す"],["past","過去"],["pay","払う"],["person","人"],["pick","摘む"],["place","場所"],["plan","計画"],["pleasure","喜び"],["pocket","ポケット"],["police","警察"],["pool","プール"],["population","人口"],["possible","可能な"],["practice","練習"],["pretty","かわいい"],["price","値段"],["promise","約束する"],["proud","誇りに思って"],["quickly","すばやく"],["rain","雨"],["ready","準備ができた"],["real","本当の"],["recycle","リサイクルする"],["remember","思い出す"],["repeat","くり返す"],["report","報告"],["restaurant","レストラン"],["rich","金持ちの"],["river","川"],["road","道路"],["rule","規則"],["sad","悲しい"],["save","救う"],["season","季節"],["seat","座席"],["sell","売る"],["send","送る"],["shout","さけぶ"],["sick","病気の"],["sign","標識"],["sky","空"],["slowly","ゆっくりと"],["smell","においがする"],["smile","ほほえむ"],["snow","雪"],["soft","やわらかい"],["someday","いつか"],["sound","～に聞こえる"],["south","南"],["speech","スピーチ"],["stadium","競技場"],["star","星"],["station","駅"],["stay","滞在する"],["still","まだ"],["stop","止まる"],["storm","嵐"],["story","物語"],["strong","強い"],["student","生徒"],["success","成功"],["sunny","晴れた"],["support","支える"],["sure","確かな"],["sweet","甘い"],["teach","教える"],["tear","涙"],["tell","伝える"],["test","テスト"],["thin","うすい"],["thirsty","のどがかわいた"],["through","～を通りぬけて"],["ticket","切符"],["tired","疲れた"],["tonight","今夜"],["touch","さわる"],["towel","タオル"],["town","町"],["trash","ごみ"],["try","やってみる"],["turn","曲がる"],["usually","ふつうは"],["view","眺め"],["village","村"],["visit","訪問する"],["wake","目を覚ます"],["wall","壁"],["warm","暖かい"],["wash","洗う"],["watch","腕時計"],["way","道"],["weak","弱い"],["west","西"],["wet","ぬれた"],["while","～する間に"],["wife","妻"],["wind","風"],["wish","願う"],["word","単語"],["world","世界"],["write","書く"],["year","年"],["young","若い"]);
+IDIOMS.push(["get up","起きる"],["go to bed","寝る"],["look at","～を見る"],["listen to","～を聞く"],["think of","～のことを考える"],["hear from","～から便りがある"],["arrive at","～に着く"],["agree with","～に賛成する"],["be kind to","～に親切だ"],["be different from","～とちがう"],["be made of","～でできている"],["be covered with","～でおおわれている"],["be known to","～に知られている"],["be ready for","～の準備ができている"],["be sure to","きっと～する"],["help A with B","AのBを手伝う"],["ask A to","Aに～するよう頼む"],["want A to","Aに～してほしい"],["too A to","Aすぎて～できない"],["a lot of","たくさんの"],["a little","少し"],["a cup of","カップ1杯の"],["a piece of","1切れの"],["one day","ある日"],["some day","(未来の)いつか"],["right now","今すぐ"],["after school","放課後"],["at home","家で"],["on the way","途中で"],["in the future","将来"],["far from","～から遠い"],["next to","～のとなりに"],["in fact","実は"],["of course","もちろん"],["more and more","ますます"],["little by little","少しずつ"],["one of","～のうちの1つ"],["no one","だれも～ない"],["what time","何時"],["how many","いくつの"],["how much","いくら"],["between A and B","AとBの間に"],["go on","続ける"],["grow up","成長する"],["take off","脱ぐ"],["turn off","(電気などを)消す"],["turn on","(電気などを)つける"],["pick up","拾い上げる"],["slow down","速度を落とす"],["find out","見つけ出す"],["set up","設立する"],["run away","逃げる"],["stay up","起きている"],["get to","～に着く"],["get well","よくなる"],["catch a cold","かぜをひく"],["have a good time","楽しい時を過ごす"],["make friends with","～と友達になる"],["say hello to","～によろしく言う"],["talk to","～と話す"]);
+GRAM.push(
+["She ( ) to school by bus every day.","goes","go","going","went"],
+["I ( ) a letter to my friend last night.","wrote","write","written","writing"],
+["They ( ) playing soccer when it started to rain.","were","was","are","be"],
+["( ) you help me with my homework?","Can","Do","Are","Have"],
+["You ( ) not run in the hallway.","must","have","are","do"],
+["I will ( ) busy tomorrow.","be","am","is","being"],
+["Let's meet ( ) the station at ten.","at","in","on","to"],
+["My birthday is ( ) May 5.","on","in","at","by"],
+["I was born ( ) 2012.","in","on","at","for"],
+["He has ( ) friends in Canada.","many","much","a little","any"],
+["There ( ) some apples on the table.","are","is","be","was"],
+["( ) book is this? It's mine.","Whose","Who","Which","What"],
+["( ) do you go to school? By bike.","How","What","Where","When"],
+["She is a friend ( ) mine.","of","to","for","with"],
+["I have two brothers. One is a doctor, and ( ) is a teacher.","the other","another","other","others"],
+["Ken can swim ( ) than Tom.","faster","fast","fastest","more fast"],
+["Which is ( ) popular, soccer or baseball?","more","most","much","many"],
+["This is the ( ) interesting book of all.","most","more","best","much"],
+["I have ( ) been to Kyoto.","never","ever","yet","since"],
+["Have you ( ) seen a panda?","ever","never","yet","already"],
+["We have known each other ( ) ten years.","for","since","from","in"],
+["The window was ( ) by Ken.","broken","broke","break","breaking"],
+["This song is loved ( ) many people.","by","to","with","for"],
+["I'm glad ( ) hear that.","to","for","at","of"],
+["He went to the library ( ) study.","to","for","in","at"],
+["I stopped ( ) TV and started my homework.","watching","watch","to watch","watched"],
+["Do you know ( ) she will come?","when","what","who","which"],
+["The girl ( ) is singing is my sister.","who","which","whose","what"],
+["This is the house ( ) Mr. Sato built.","that","who","whose","what"],
+["Tom made me ( ).","happy","happily","happiness","to happy"],
+["My grandmother calls ( ) Taku.","me","my","I","mine"],
+["The news made us ( ).","sad","sadly","sadness","to sad"],
+["I don't have ( ) money now.","any","some","many","a few"],
+["It ( ) rainy since yesterday.","has been","is","was","have been"],
+["If I ( ) you, I would tell the truth.","were","am","was being","be"],
+["He asked me ( ) open the window.","to","for","that","with"],
+["It's too hot ( ) play outside.","to","for","that","so"],
+["She speaks English very ( ).","well","good","better","best"],
+["I'm interested ( ) Japanese history.","in","on","at","for"],
+["My sister is good ( ) cooking.","at","in","on","for"]);
+ORD.push(
+["私は昨日、駅で彼女に会いました。","I met her at the station yesterday"],
+["あなたはどんな音楽が好きですか。","What kind of music do you like"],
+["窓を開けてくれませんか。","Will you open the window"],
+["私はケンほど速く走れません。","I can't run as fast as Ken"],
+["この本は日本で一番有名です。","This book is the most famous in Japan"],
+["私は昼食を食べたところです。","I have just eaten lunch"],
+["彼は3年間ずっとギターを練習しています。","He has practiced the guitar for three years"],
+["この寺は約400年前に建てられました。","This temple was built about four hundred years ago"],
+["私は将来、先生になりたいです。","I want to be a teacher in the future"],
+["私に何か飲むものをください。","Please give me something to drink"],
+["テニスをしている男の子はだれですか。","Who is the boy playing tennis"],
+["私には医者になりたい友達がいます。","I have a friend who wants to be a doctor"],
+["これは私が一番好きな歌です。","This is the song I like the best"],
+["彼女がいつ来るか教えてください。","Please tell me when she will come"],
+["その知らせは私たちを悲しくさせました。","The news made us sad"],
+["英語を話すことは楽しいです。","Speaking English is fun"],
+["私はあなたに宿題を手伝ってほしい。","I want you to help me with my homework"],
+["駅への行き方を教えてくれませんか。","Could you tell me how to get to the station"],
+["もし晴れたら、私たちは公園に行きます。","If it is sunny we will go to the park"],
+["私は彼に手紙を書くように頼みました。","I asked him to write a letter"]);
+SCI.push(
+["生物","顕微鏡で、はじめに使う対物レンズの倍率は？","低倍率","高倍率","どれでもよい","最高倍率"],
+["生物","ルーペで動かせないものを観察するとき、どうする？","ルーペを目に近づけたまま、顔を前後に動かす","ルーペを目から離して動かす","観察するものを持ち上げる","ルーペを使わない"],
+["生物","花びらがくっついている花を何という？","合弁花","離弁花","単子葉類","裸子植物"],
+["生物","マツの雌花にある、むき出しの胚珠をもつ植物のなかまは？","裸子植物","被子植物","シダ植物","コケ植物"],
+["生物","単子葉類の葉脈の形は？","平行脈","網状脈","ひげ根","主根と側根"],
+["生物","胞子でふえ、根・茎・葉の区別がない植物は？","コケ植物","シダ植物","裸子植物","被子植物"],
+["生物","ライオンのような肉食動物の目のつき方の特徴は？","前向きについていて、立体的に見える範囲が広い","横向きについていて、広い範囲を見渡せる","上向きについている","1つしかない"],
+["生物","鳥類やほ乳類のように、まわりの温度が変わっても体温を一定に保つ動物は？","恒温動物","変温動物","無脊椎動物","軟体動物"],
+["生物","イカやタコ、貝のなかまは？","軟体動物","節足動物","は虫類","魚類"],
+["生物","すべての生物の体をつくる基本単位は？","細胞","組織","器官","個体"],
+["生物","植物の細胞にだけ見られる、体を支えるじょうぶなつくりは？","細胞壁","細胞膜","核","ミトコンドリア"],
+["生物","タンパク質を分解する、胃液にふくまれる消化酵素は？","ペプシン","アミラーゼ","リパーゼ","トリプシン"],
+["生物","脂肪の消化を助けるが、消化酵素をふくまない消化液は？","胆汁","だ液","胃液","すい液"],
+["生物","血液を全身に送り出す、心臓の部屋は？","左心室","右心室","左心房","右心房"],
+["生物","体の中でできたアンモニアを、害の少ない尿素に変えるのは？","肝臓","じん臓","すい臓","胃"],
+["生物","目や耳のように、外からの刺激を受けとる器官は？","感覚器官","運動器官","消化器官","循環器官"],
+["生物","骨と骨のつなぎ目で、曲がるところは？","関節","けん","筋肉","軟骨"],
+["生物","細胞分裂のとき、核の中に見えるひものようなものは？","染色体","葉緑体","液胞","細胞壁"],
+["生物","メンデルが実験に使った植物は？","エンドウ","アサガオ","トウモロコシ","イネ"],
+["生物","食べる・食べられるの関係が網の目のようにつながっていることは？","食物網","食物連鎖","生態系","共生"],
+["化学","ガスバーナーで、炎の色が青色になるように調節するねじは？","空気調節ねじ","ガス調節ねじ","元栓","コック"],
+["化学","水にとけるとアルカリ性を示し、鼻をさすにおいがある気体は？","アンモニア","二酸化炭素","酸素","水素"],
+["化学","石灰水を白くにごらせる気体は？","二酸化炭素","酸素","窒素","アンモニア"],
+["化学","水溶液の濃さを、溶質の質量÷水溶液の質量×100で表したものは？","質量パーセント濃度","密度","溶解度","質量"],
+["化学","水溶液から固体の結晶をとり出すことを何という？","再結晶","蒸留","ろ過","中和"],
+["化学","2種類以上の物質が混ざり合ったものは？","混合物","純粋な物質","化合物","単体"],
+["化学","1種類の元素だけでできている物質は？","単体","化合物","混合物","合金"],
+["化学","水を電気分解したとき、陰極に発生する気体は？","水素","酸素","塩素","二酸化炭素"],
+["化学","酸化銅と炭素を加熱したとき、酸化銅は何に変わる？","銅","鉄","炭素","二酸化炭素"],
+["化学","化学変化のとき、まわりから熱をうばって温度が下がる反応は？","吸熱反応","発熱反応","中和","燃焼"],
+["化学","BTB溶液が黄色になる水溶液の性質は？","酸性","中性","アルカリ性","どれでもない"],
+["化学","フェノールフタレイン溶液が赤色になる水溶液の性質は？","アルカリ性","酸性","中性","どれでもない"],
+["化学","塩酸と水酸化ナトリウム水溶液を中和したときにできる塩は？","塩化ナトリウム","硫酸バリウム","炭酸カルシウム","塩化銅"],
+["化学","電子を受けとって、−の電気を帯びたイオンは？","陰イオン","陽イオン","原子核","中性子"],
+["物理","光が鏡で反射するとき、入射角と反射角の関係は？","等しい","入射角が大きい","反射角が大きい","関係がない"],
+["物理","凸レンズで、物体を焦点の内側に置いたとき見える像は？","虚像","実像","像はできない","倒立の実像"],
+["物理","音が空気中を伝わる速さはおよそ秒速何m？","340m","34m","3400m","30万km"],
+["物理","音の高さを決めるのは？","振動数","振幅","音の速さ","音源の重さ"],
+["物理","ばねののびは、ばねを引く力の大きさに比例する。この法則は？","フックの法則","オームの法則","作用・反作用の法則","質量保存の法則"],
+["物理","直列回路で、各部分にかかる電圧の和は何に等しい？","電源の電圧","電流の大きさ","抵抗の大きさ","0"],
+["物理","並列回路で、各部分を流れる電流の和は何に等しい？","全体の電流","電源の電圧","抵抗の大きさ","0"],
+["物理","電熱線から発生する熱量を表す単位は？","J(ジュール)","W(ワット)","V(ボルト)","Ω(オーム)"],
+["物理","磁石のまわりの磁界の向きは？","N極から出てS極に入る","S極から出てN極に入る","決まっていない","電流と同じ向き"],
+["物理","+と−の電気を帯びた物体どうしはどうなる？","引き合う","しりぞけ合う","何も起こらない","くっついて離れない"],
+["物理","ある物体が別の物体に力を加えると、同時に逆向きで同じ大きさの力を受ける。この法則は？","作用・反作用の法則","慣性の法則","フックの法則","仕事の原理"],
+["物理","斜面を下る台車の速さは、時間とともにどうなる？","しだいに速くなる","一定","しだいにおそくなる","止まる"],
+["物理","仕事率の単位は？","W(ワット)","J(ジュール)","N(ニュートン)","Pa(パスカル)"],
+["物理","位置エネルギーが大きくなるのは、物体の質量が大きいときと、何が高いとき？","基準面からの高さ","速さ","温度","体積"],
+["地学","地層の中で、粒の大きさがいちばん大きいものは？","れき","砂","泥","火山灰"],
+["地学","サンゴの化石が見つかった地層は、どんな環境でできたと考えられる？","あたたかくて浅い海","冷たい深い海","湖","砂漠"],
+["地学","アンモナイトやフズリナのように、地層ができた時代を知る手がかりになる化石は？","示準化石","示相化石","生きている化石","化石燃料"],
+["地学","マグマが地下深くでゆっくり冷え固まってできた岩石は？","深成岩","火山岩","堆積岩","変成岩"],
+["地学","地震のゆれで、あとから来る大きなゆれは？","主要動","初期微動","余震","前震"],
+["地学","日本列島付近で、海洋プレートは大陸プレートに対してどう動く？","大陸プレートの下にしずみこむ","大陸プレートの上に乗り上げる","はなれていく","動かない"],
+["地学","1m²あたりの面を垂直に押す力の大きさを何という？","圧力","重力","浮力","摩擦力"],
+["地学","気圧の等しい地点を結んだ線は？","等圧線","等高線","前線","経線"],
+["地学","高気圧の中心付近で見られる空気の動きは？","下降気流","上昇気流","対流がない","横に動かない"],
+["地学","湿度は、ある温度での何に対する、実際の水蒸気量の割合？","飽和水蒸気量","露点","気圧","降水量"],
+["地学","日本の夏に、南東の季節風をもたらす高気圧は？","太平洋高気圧","シベリア高気圧","オホーツク海高気圧","移動性高気圧"],
+["地学","つゆ(梅雨)の時期に日本付近に停滞する前線は？","停滞前線","寒冷前線","温暖前線","閉そく前線"],
+["地学","太陽の表面に見える、まわりより温度が低く黒く見える部分は？","黒点","プロミネンス","コロナ","クレーター"],
+["地学","地球から見て、太陽が東から西へ動いて見えるのは何のため？","地球の自転","地球の公転","月の公転","太陽の自転"],
+["地学","月が地球のかげに入る現象は？","月食","日食","新月","満月"],
+["地学","太陽系で、地球のすぐ内側を公転している惑星は？","金星","火星","水星","木星"],
+["地学","太陽のように、自ら光を出している天体は？","恒星","惑星","衛星","すい星"]);
+KOKU.push(
+["漢字","「平和をツイキュウする。」のツイキュウは？","追求","追究","追及","追急"],
+["漢字","「責任をツイキュウする。」のツイキュウは？","追及","追求","追究","追急"],
+["漢字","「真理をツイキュウする。」のツイキュウは？","追究","追求","追及","追急"],
+["漢字","「イガイな結果に驚く。」のイガイは？","意外","以外","意概","異外"],
+["漢字","「答えをカイトウ用紙に書く。」のカイトウは？","解答","回答","会答","快答"],
+["漢字","「アンケートにカイトウする。」のカイトウは？","回答","解答","会答","快答"],
+["漢字","「工場をカイホウする。」(自由に出入りさせる)のカイホウは？","開放","解放","快方","介抱"],
+["漢字","「人質をカイホウする。」のカイホウは？","解放","開放","快方","介抱"],
+["漢字","「病気がカイホウに向かう。」のカイホウは？","快方","開放","解放","介抱"],
+["漢字","「本をアラワす。」(書いて出版する)のアラワすは？","著す","表す","現す","顕す"],
+["漢字","「気持ちを言葉にアラワす。」のアラワすは？","表す","著す","現す","荒す"],
+["漢字","「姿をアラワす。」のアラワすは？","現す","表す","著す","洗す"],
+["漢字","「ドアをアける。」のアけるは？","開ける","明ける","空ける","飽ける"],
+["漢字","「夜がアける。」のアけるは？","明ける","開ける","空ける","上ける"],
+["漢字","「席をアける。」のアけるは？","空ける","明ける","開ける","上ける"],
+["ことば","「馬の耳に念仏」の意味は？","いくら言っても効き目がない","とても足が速い","すぐに覚えられる","ありがたい話"],
+["ことば","「ねこに小判」と似た意味のことわざは？","豚に真珠","犬も歩けば棒に当たる","泣き面に蜂","花より団子"],
+["ことば","「泣き面に蜂」の意味は？","悪いことの上に悪いことが重なる","泣くと元気になる","危険な場所に近づく","思わぬ幸運"],
+["ことば","「三日坊主」の意味は？","あきっぽくて長続きしない","三日間だけ修行する","とても働き者","早起きが得意"],
+["ことば","「ちりも積もれば山となる」の意味は？","小さなことでも積み重なれば大きくなる","ごみはこまめに捨てるべきだ","山登りは大変だ","小さなことは気にしない"],
+["ことば","「百聞は一見にしかず」の意味は？","何度も聞くより一度見るほうがよくわかる","百回聞けば覚えられる","見るより聞くほうが大切だ","話はよく聞くべきだ"],
+["ことば","「顔が広い」の意味は？","知り合いが多い","顔が大きい","よく笑う","うそがつけない"],
+["ことば","「手を焼く」の意味は？","あつかいに困る","料理をする","手伝う","やけどする"],
+["ことば","「目を丸くする」の意味は？","驚く","怒る","眠くなる","よく見る"],
+["ことば","「肩を持つ」の意味は？","味方をする","荷物を運ぶ","責任を負う","がまんする"],
+["ことば","「油を売る」の意味は？","仕事中にむだ話をしてなまける","商売がうまい","うそをつく","ぜいたくをする"],
+["ことば","「一期一会」の意味は？","一生に一度の出会いを大切にする","一年に一度会う","一度に多くの人に会う","すぐに別れる"],
+["ことば","「半信半疑」の意味は？","本当かどうか迷っている","半分だけ正しい","全く信じない","すっかり信じる"],
+["ことば","「単刀直入」の意味は？","前置きなしにいきなり本題に入る","刀で一気に切る","ひとりで行動する","遠回しに言う"],
+["ことば","「□人□色」(人によってちがう)の□に入る漢字は？","十","百","千","一"],
+["ことば","「□□同音」(多くの人が同じことを言う)の□□は？","異口","以口","意口","一口"],
+["敬語","「お客様が( )。」(いるの尊敬語)","いらっしゃる","おる","まいる","うかがう"],
+["敬語","「私が荷物を( )。」(持つの謙譲語)","お持ちします","お持ちになる","持たれる","お持ちなさる"],
+["敬語","「先生から本を( )。」(もらうの謙譲語)","いただいた","くださった","さしあげた","くれた"],
+["敬語","「先生が私に本を( )。」(くれるの尊敬語)","くださった","いただいた","さしあげた","もらった"],
+["敬語","「私は先生に花を( )。」(あげるの謙譲語)","さしあげた","くださった","いただいた","くれた"],
+["敬語","「ご飯を( )。」(食べるの謙譲語)","いただきます","召し上がります","食べられます","お食べになります"],
+["敬語","「先生は何時に( )か。」(帰るの尊敬語)","お帰りになります","お帰りします","帰らせていただきます","参ります"],
+["敬語","「です・ます」のように、聞き手に対してていねいに言う敬語は？","丁寧語","尊敬語","謙譲語","美化語"],
+["文法","「走る」の「走ら・ない」の活用形は？","未然形","連用形","終止形","連体形"],
+["文法","「走る」の「走り・ます」の活用形は？","連用形","未然形","終止形","仮定形"],
+["文法","「行けば」の「行け」の活用形は？","仮定形","命令形","未然形","連用形"],
+["文法","「する」の活用の種類は？","サ行変格活用","カ行変格活用","五段活用","下一段活用"],
+["文法","「とても」の品詞は？","副詞","形容詞","連体詞","接続詞"],
+["文法","「ああ、きれいだ。」の「ああ」の品詞は？","感動詞","副詞","接続詞","連体詞"],
+["文法","「この」の品詞は？","連体詞","代名詞","副詞","形容動詞"],
+["文法","「私が行きます。」の「が」の品詞は？","助詞","助動詞","副詞","接続詞"],
+["文法","「先生に褒められる。」の「られる」の意味は？","受け身","可能","自発","尊敬"],
+["文法","「朝早く起きられる。」の「られる」の意味は？","可能","受け身","自発","尊敬"],
+["文法","「小さな犬が走る。」の「小さな」はどの文節を修飾している？","犬が","走る","小さな","修飾しない"],
+["文法","名詞のうち、「東京」「富士山」のように特定のものの名前を表すものは？","固有名詞","普通名詞","代名詞","数詞"],
+["古文","古語「おどろく」の意味は？","はっと目を覚ます","こわがる","喜ぶ","怒る"],
+["古文","古語「ゆかし」の意味は？","見たい・知りたい","なつかしい","ゆかいだ","やさしい"],
+["古文","古語「あさまし」の意味は？","驚きあきれる","いやしい","朝早い","浅い"],
+["古文","古語「やがて」の意味は？","そのまま・すぐに","いつか","ゆっくり","しばらくして"],
+["古文","古語「めでたし」の意味は？","すばらしい","おめでとう","めずらしい","かわいそうだ"],
+["古文","古語「なつかし」の意味は？","心がひかれる","昔を思い出す","悲しい","暑い"],
+["古文","古文で係り結びの「ぞ・なむ・や・か」の文末は何形になる？","連体形","已然形","終止形","命令形"],
+["古文","古文で係り結びの「こそ」の文末は何形になる？","已然形","連体形","終止形","未然形"],
+["古文","『枕草子』の作者は？","清少納言","紫式部","兼好法師","鴨長明"],
+["古文","『徒然草』の作者は？","兼好法師","清少納言","鴨長明","松尾芭蕉"],
+["古文","『おくのほそ道』の作者は？","松尾芭蕉","小林一茶","与謝蕪村","兼好法師"],
+["古文","『平家物語』を語り伝えた、琵琶を弾く人々は？","琵琶法師","歌人","僧兵","武士"],
+["古文","俳句で季節を表す言葉は？","季語","枕詞","掛詞","切れ字"],
+["古文","俳句の「や」「かな」「けり」のように、感動や区切りを表す言葉は？","切れ字","季語","枕詞","係り結び"],
+["古文","和歌で、特定の言葉の前に置かれる決まった言葉(「ひさかたの」など)は？","枕詞","季語","切れ字","掛詞"],
+["古文","漢文の「レ点」はどう読む？","下の1字から、すぐ上の1字に返って読む","二字以上へだてて返って読む","上から順に読む","読まない"]);
+KANA.push(["あはれなり","あわれなり"],["いづれ","いずれ"],["なほ","なお"],["やうす","ようす"],["さうらふ","そうろう"],["いはむや","いわんや"],["をとこ","おとこ"],["をんな","おんな"],["こほり","こおり"],["たまふ","たまう"],["ゆゑ","ゆえ"],["まうす","もうす"],["うるはし","うるわし"],["あふみ","おうみ"],["いひけり","いいけり"],["はづかし","はずかし"]);
+
+{const d=(L)=>{const seen=new Set;const out=L.filter(x=>!seen.has(x[0])&&seen.add(x[0]));L.length=0;L.push(...out)};d(WORDS);d(IDIOMS)}
+/* ===== イベント(12/19)：日付で決まる。1日1つ、1教科だけ ===== */
+let HARD=false;
+const EVT={big:{name:"20問の日",mult:2,memo:"今日はこの教科が20問！ もらえる時間2倍"},hard:{name:"高難易度の日",mult:5,memo:"ヒントなし・書いて答える問題ばかり。もらえる時間5倍"}};
+const hashS=t=>{let h=2166136261;for(const c of t){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
+function todayEv(){const d=today();if(S.evForce&&S.evForce.d===d)return S.evForce;const p=S.set.evPct||0;if(p<=0)return null;const h=hashS("ev"+d);if(h%100>=p)return null;return{d,type:(h>>>8)%2?"hard":"big",mid:AUTO[(h>>>12)%AUTO.length].id}}
+const evFor=id=>{const e=todayEv();return e&&e.mid===id?e:null};
 /* 自動採点ミッション */
 const AUTO=[
-{id:"eitan",short:"英単語",name:"英単語(英検3級)",memo:"日本語を見て英語を書く(頭文字のヒントつき)",gen:()=>Math.random()<.85?vocabIn(WORDS,"英単語"):vocab(WORDS,"英単語")},
-{id:"eibun",short:"英文法",name:"英文法・熟語・並べかえ",memo:"穴うめと熟語は書いて答える",gen:()=>{const r=Math.random();if(r<.35){const g=pick(GRAM);return inQ("文法",g[0]+"\n( )に入る語を書こう",[g[1]],enHint(g[1]),true)}if(r<.65){const e=pick(IDIOMS);return inQ("熟語","「"+e[1]+"」を英語で書こう",[e[0]],enHint(e[0]),true)}const o=pick(ORD),w=o[1].split(" ");if(!/^(I|Ken|Tom)$/.test(w[0]))w[0]=w[0].toLowerCase();return ordQ("並べかえ","日本語に合うように並べかえよう。\n"+o[0],w)}},
+{id:"eitan",short:"英単語",name:"英単語(英検3級)",memo:"日本語を見て英語を書く(頭文字のヒントつき)",gen:()=>HARD||Math.random()<.85?vocabIn(WORDS,"英単語"):vocab(WORDS,"英単語")},
+{id:"eibun",short:"英文法",name:"英文法・熟語・並べかえ",memo:"穴うめと熟語は書いて答える",gen:()=>{const r=Math.random();if(r<.35){const g=pick(GRAM);return inQ("文法",g[0]+"\n( )に入る語を書こう",[g[1]],HARD?"("+g[1].replace(/ /g,"").length+"文字)":enHint(g[1]),true)}if(r<.65){return vocabIn(IDIOMS,"熟語")}const o=pick(ORD),w=o[1].split(" ");if(!/^(I|Ken|Tom)$/.test(w[0]))w[0]=w[0].toLowerCase();return ordQ("並べかえ","日本語に合うように並べかえよう。\n"+o[0],w)}},
 {id:"shakai",short:"社会",name:"社会ミックス(地理・歴史・公民)",memo:"選択、漢字で書く、年代の並べかえ、資料",gen:()=>{if(Math.random()<.2){const o=pick(SOC_O);return ordQ(o[0],o[1],o[2])}return termQ(pick(SOC.concat(customQ())),.5)}},
 {id:"rika",short:"理科",name:"理科(中1〜中3・用語と計算)",memo:"生物・化学・物理・地学、漢字で書く問題も",gen:()=>Math.random()<.3?pick(SCALC)():termQ(pick(SCI),.35)},
 {id:"kokugo",short:"国語",name:"国語(漢字・ことば・敬語・文法・古文)",memo:"同音異義語、慣用句・ことわざ、古文の仮名づかい",gen:()=>{if(Math.random()<.2){const k=pick(KANA);return inQ("古文","歴史的仮名遣い「"+k[0]+"」を現代仮名遣いのひらがなで書こう",[k[1]],"ひらがな"+k[1].length+"文字")}return fromRow(pick(KOKU))}}];
 
 /* ===== 状態 ===== */
 const DEF_TASKS=[{id:"eikaiwa",name:"英会話レッスン",min:10,memo:"レッスンを最後まで受ける"},{id:"kome",name:"お米を炊く",min:5,memo:"お手伝い"},{id:"massage",name:"マッサージ",min:10,memo:"家族の肩や足をマッサージする"}];
-const DEF_SET={pass:80,qn:10,quizMin:15,cap:60,bonusCap:90,toiletDays:14,toiletMin:30,danceMin:60,decayMin:0,subjMin:10,minBal:-60,sloppyPts:3,sloppySec:4,slowSec:45,awaySec:20,sloppyMin:5,ekwMin:30,ekwDays:"0123456",lateStop:"23:45",streakDays:5,streakMin:10,drop:30,recentDays:3,byScore:1,scoreTbl:"6:2,7:4,8:5,9:6,10:8",pin:null};
+const DEF_SET={pass:80,qn:10,quizMin:15,cap:60,bonusCap:90,toiletDays:14,toiletMin:30,danceMin:60,decayMin:0,subjMin:10,minBal:-60,sloppyPts:3,sloppySec:4,slowSec:45,awaySec:20,sloppyMin:5,ekwMin:30,ekwDays:"0123456",lateStop:"23:45",streakDays:5,streakMin:10,drop:30,evPct:20,recentDays:3,byScore:1,scoreTbl:"6:2,7:4,8:5,9:6,10:8",pin:null};
 const fresh=()=>({v:6,tried:{},triedSince:today(),balance:0,day:"",earnedToday:0,usedToday:0,doneToday:{},log:[],pending:[],useReq:[],tasks:DEF_TASKS.map(t=>({...t})),questions:null,play:null,items:{skip:0,change:0},streak:0,lastDay:"",toiletNext:today(),seen:{},set:{...DEF_SET}});
 const norm=d=>{const f=fresh();const s={...f,...(d||{})};s.set={...DEF_SET,...(d&&d.set||{})};for(const k of["log","pending","useReq","tasks"])if(!Array.isArray(s[k]))s[k]=f[k];if(!s.items||typeof s.items!=="object")s.items={skip:0,change:0};if(!s.doneToday||typeof s.doneToday!=="object")s.doneToday={};if(!s.seen||typeof s.seen!=="object")s.seen={};
   if((s.v||1)<3){s.v=3;s.tasks=f.tasks;s.set.cap=90;s.set.bonusCap=120;delete s.set.capMode;s.pending=s.pending.filter(x=>f.tasks.some(t=>t.id===x.taskId));s.questions=null}if(s.v<4){s.v=4;if(!s.tasks.some(t=>t.id==="massage"||t.name==="マッサージ"))s.tasks=s.tasks.concat([{...DEF_TASKS[2]}])}
   if(s.v<5){s.v=5;Object.assign(s.set,{cap:60,bonusCap:90,streakMin:10,decayMin:10,scoreTbl:DEF_SET.scoreTbl});const mm={eikaiwa:10,kome:5,massage:10};s.tasks=s.tasks.map(t=>mm[t.id]!=null?{...t,min:mm[t.id]}:t)}
   if(s.v<6){s.v=6;s.tried=s.tried||{};s.triedSince=today();Object.assign(s.set,{decayMin:0,subjMin:10,minBal:-60})}
-  if(s.set.subjMin===5)s.set.subjMin=10;if(s.set.slowSec==null)s.set.slowSec=45;if(s.set.awaySec==null)s.set.awaySec=20;return s};
+  if(s.set.subjMin===5)s.set.subjMin=10;if(s.set.slowSec==null)s.set.slowSec=45;if(s.set.evPct==null)s.set.evPct=20;if(s.set.awaySec==null)s.set.awaySec=20;return s};
 let S=fresh();try{const l=localStorage.getItem("sgt-state");if(l)S=norm(JSON.parse(l))}catch(e){}
 let view="home",ref=null,writing=false,again=false,unlocked=0,qz=null;
 const customQ=()=>Array.isArray(S.questions)?S.questions.filter(r=>Array.isArray(r)&&r.length>=4):[];
@@ -383,6 +692,7 @@ function vHome(){
   if(S.play){const left=S.play.endsAt-Date.now();
     h+=`<div class="play"><div>ゲーム中</div><div class="big" id="cd">${left>0?fmt(left):"0:00"}</div><p>${left>0?"終わったら「終了」を押そう":"時間です！ゲームをやめよう"}</p><button class="btn yel" data-a="endplay">${left>0?"早めに終了(残りは戻る)":"終了"}</button></div>`}
   else{const req=S.useReq.reduce((a,x)=>a+x.min,0);h+=`<h2>ゲーム時間を使う</h2><p class="note">使いたい時間を選んだら、保護者にスマホを渡して暗証番号を入れてもらおう。承認されるとバンクから引かれてタイマーが始まります。</p><div class="row">`+[15,30,60].map(m=>`<button class="btn red" data-a="use" data-m="${m}" ${useOk(m+req)?"":"disabled"}>${m}分つかう</button>`).join("")+`</div>`+S.useReq.map(x=>`<div class="card task"><div><b>${esc(x.min)}分 申請中</b><span>${esc(hm(x.t))}　保護者の承認待ち</span></div><button class="btn ghost" data-a="ucancel" data-id="${esc(x.id)}">取り消す</button></div>`).join("")}
+  {const e=todayEv(),m=e&&AUTO.find(x=>x.id===e.mid);if(m&&!S.doneToday[m.id])h+=`<div class="card ev task" style="margin-top:20px"><div><b>イベント！${esc(EVT[e.type].name)}</b><span>${esc(m.short)}：${esc(EVT[e.type].memo)}(ボーナス枠)</span></div><button class="btn" data-go="mission">見に行く</button></div>`}
   if(toiletOn())h+=`<div class="card ev task" style="margin-top:20px"><div><b>イベント発生！トイレ掃除</b><span>やりとげると +${S.set.toiletMin}分(1日の上限に関係なく入ります)</span></div><button class="btn" data-go="mission">見に行く</button></div>`;
   const left=AUTO.filter(m=>!S.doneToday[m.id]).length;
   if(!S.play&&isLate())h+=`<p class="note" style="color:var(--red);font-weight:800">${esc(S.set.lateStop)}以降はゲーム時間に交換できません。また明日！</p>`;
@@ -397,9 +707,10 @@ function vHome(){
   return h}
 
 function qText(q){return q.t==="o"?q.a.join(q.c==="並べかえ"?" ":" → "):q.a}
-const WHY={get low(){return S.set.sloppyPts+"点以下はマイナスです。"},get fast(){return "急ぎすぎ(1問"+S.set.sloppySec+"秒未満)はマイナスです。"},get slow(){return "時間オーバー(制限 "+fmtS(S.set.qn*S.set.slowSec)+")は調べているとみなします。"},get away(){return "テスト中にアプリを"+S.set.awaySec+"秒以上はなれたので、調べているとみなします。"}};
+const WHY={get low(){return S.set.sloppyPts+"点以下はマイナスです。"},get fast(){return "急ぎすぎ(1問"+S.set.sloppySec+"秒未満)はマイナスです。"},get slow(){return "時間オーバー(制限 "+fmtS(qz?qLim():S.set.qn*S.set.slowSec)+")は調べているとみなします。"},get away(){return "テスト中にアプリを"+S.set.awaySec+"秒以上はなれたので、調べているとみなします。"}};
 function fmtS(t){t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}
-function qLeft(){return qz.n*S.set.slowSec-(Date.now()-qz.t0)/1000}
+const qLim=()=>qz.n*S.set.slowSec*(qz.ev==="hard"?1.5:1);
+function qLeft(){return qLim()-(Date.now()-qz.t0)/1000}
 function vQuiz(){
   if(qz.done){const ok=quizPrize(qz.score,qz.n)>0;
     return qz.sloppy?`<h2>${qz.score} / ${qz.n}問 正解</h2><div class="card" style="background:var(--ng);color:#fff"><b>${qz.why==="slow"||qz.why==="away"?"調べながらやったと判定":"いい加減にやったので"} −${esc(qz.lost||0)}分</b><p style="margin:6px 0 0">${esc(WHY[qz.why]||"")}　この教科は「挑戦した」ことになりません。自分の力でやり直そう！</p></div><div class="row" style="margin-top:14px"><button class="btn red" data-a="qstart" data-id="${esc(qz.mid)}">やり直す</button><button class="btn ghost" data-a="qquit">ミッション一覧へ</button></div>`:`<h2>${qz.score} / ${qz.n}問 正解</h2><div class="card"><b>${ok?(qz.got?"合格！ +"+qz.got+"分 ゲット":"合格！(このミッションの時間は今日はもらい済み、または上限です)"):"あと少し！"+(tbl()[0]?tbl()[0][0]+"点から時間がもらえます":"")}</b>${qz.item?`<p style="margin:6px 0 0">${esc(IT[qz.item])} をGET！</p>`:""}</div>`+
@@ -420,7 +731,7 @@ function vQuiz(){
 function vMission(){
   if(qz)return vQuiz();
   let h=`<h2>自動採点ミッション</h2><p class="note">${S.set.qn}問を10点満点で採点して、${esc(tblText())}。それぞれ1日1回まで時間がもらえます(2回目からは練習)。</p>`+
-    AUTO.map(m=>`<div class="card task"><div><b>${esc(m.name)}</b><span>${esc(m.memo)}</span>${S.doneToday[m.id]?`<span class="tag done">今日クリア</span>`:""}</div><button class="btn ${S.doneToday[m.id]?"ghost":"red"}" data-a="qstart" data-id="${m.id}">${S.doneToday[m.id]?"練習":"挑戦"}</button></div>`).join("");
+    AUTO.map(m=>`<div class="card task"><div><b>${esc(m.name)}</b><span>${esc(m.memo)}</span>${!S.doneToday[m.id]&&evFor(m.id)?`<span class="tag" style="background:var(--red);color:#fff">${esc(EVT[evFor(m.id).type].name)}・時間${EVT[evFor(m.id).type].mult}倍</span> `:""}${S.doneToday[m.id]?`<span class="tag done">今日クリア</span>`:""}</div><button class="btn ${S.doneToday[m.id]?"ghost":"red"}" data-a="qstart" data-id="${m.id}">${S.doneToday[m.id]?"練習":"挑戦"}</button></div>`).join("");
   h+=`<h2 style="margin-top:28px">お手伝い・レッスン</h2><p class="note">終わったら「やった！」を押して、保護者にスマホを渡して暗証番号を入れてもらおう。</p>`;
   h+=`<div class="card task"><div><b>学校の小テスト</b><span>100点 +15分・90点以上 +10分・85点以上 +5分(ボーナス)</span><form id="schf" class="row" style="margin-top:8px"><input id="schs" type="number" inputmode="numeric" min="0" max="100" placeholder="点数" style="width:110px" aria-label="小テストの点数"><button class="btn red">申請</button></form></div></div>`;
   {const p=S.pending.some(x=>x.taskId==="dance");h+=`<div class="card ev task"><div><b>ダンス課題曲クリア</b><span>課題曲をクリアしたら +${S.set.danceMin}分。1日の上限に関係なく入ります</span></div><button class="btn" data-a="done" data-id="dance" ${p?"disabled":""}>${p?"承認待ち":"クリア！"}</button></div>`}
@@ -436,9 +747,9 @@ function vParent(){
   <h3>ゲーム時間の申請(${S.useReq.length})</h3>`+(S.useReq.length?S.useReq.map(x=>`<div class="card task"><div><b>${esc(x.min)}分 つかいたい</b><span>${esc(hm(x.t))}　残高 ${esc(S.balance)}分</span></div><div class="row"><button class="btn red" data-a="uok" data-id="${esc(x.id)}">承認して引く</button><button class="btn ghost" data-a="ung" data-id="${esc(x.id)}">却下</button></div></div>`).join(""):`<p class="note">ありません</p>`)+`<p class="note">申請なしで今すぐ引き換える：</p><div class="row">`+[15,30,60].map(m=>`<button class="btn" data-a="redeem" data-m="${m}" ${useOk(m)?"":"disabled"}>${m}分 引き換え</button>`).join("")+`</div>
   <h3>お手伝い・レッスンの承認待ち(${S.pending.length})</h3>`+(S.pending.length?S.pending.map(x=>`<div class="card task"><div><b>${esc(x.name)}</b><span>${esc(hm(x.t))}　+${esc(x.min)}分${x.taskId==="dance"||x.taskId==="toilet"||x.bonus==="free"?"(上限外)":x.bonus?"(ボーナス)":""}</span></div><div class="row"><button class="btn red" data-a="ok" data-id="${esc(x.id)}">承認</button><button class="btn ghost" data-a="ng" data-id="${esc(x.id)}">却下</button></div></div>`).join(""):`<p class="note">ありません</p>`)+
   `<h3>時間・アイテムを手動で調整</h3><form id="adjf" class="row"><input id="adjm" type="number" step="5" value="15" style="width:110px" aria-label="分"><input id="adjn" placeholder="理由(例：テストでがんばった)" aria-label="理由"><button class="btn">追加</button></form><p class="note">マイナスの数で減らせます。手動の調整は1日の上限に数えません。</p>
-  <div class="row"><button class="btn ghost sm" data-a="give" data-k="skip">スキップチケットをあげる</button><button class="btn ghost sm" data-a="give" data-k="change">問題チェンジカードをあげる</button><button class="btn ghost sm" data-a="toiletnow">トイレ掃除イベントを今すぐ発生</button></div>
+  <div class="row"><button class="btn ghost sm" data-a="give" data-k="skip">スキップチケットをあげる</button><button class="btn ghost sm" data-a="give" data-k="change">問題チェンジカードをあげる</button><button class="btn ghost sm" data-a="toiletnow">トイレ掃除イベントを今すぐ発生</button><button class="btn ghost sm" data-a="evnow" data-t="big">今日を20問の日にする</button><button class="btn ghost sm" data-a="evnow" data-t="hard">今日を高難易度の日にする</button></div>
   <h3>ルール</h3><form id="setf"><div class="grid2">`+
-  `<div style="grid-column:1/-1"><label for="s1">テストの点数ごとの分(10点満点で「点:分」をカンマ区切り)</label><input id="s1" style="width:100%" value="${esc(s.scoreTbl)}"></div>`+num("s2","テストの問題数",s.qn,3)+num("s4","1日の上限(分)",s.cap,15)+num("s5","ボーナス込みの上限(分)",s.bonusCap,15)+num("s6","トイレ掃除イベントの間隔(日・土日に出ます)",s.toiletDays,1)+num("s7","トイレ掃除でもらえる分",s.toiletMin,1)+num("s13","ダンス課題曲クリアでもらえる分",s.danceMin,1)+num("s14","ミッションなしの日に減る分(0で止める)",s.decayMin,0)+num("s16","英会話をしなかった日に減る分(0で止める)",s.ekwMin,0)+num("s18","挑戦しなかった教科1つにつき減る分(0で止める)",s.subjMin,0)+num("s20","いい加減とみなす点数(10点満点でこの点以下)",s.sloppyPts,0)+num("s21","いい加減とみなす速さ(1問あたり秒未満)",s.sloppySec,0)+num("s23","調べているとみなす遅さ(1問あたり平均この秒数を超える・0で止める)",s.slowSec,0)+num("s24","テスト中にアプリを離れたら調べている判定(秒・0で止める)",s.awaySec,0)+num("s22","いい加減・調べているときに減る分(0で止める)",s.sloppyMin,0)+`<div><label for="s19">バンクの下限(マイナス、分)</label><input id="s19" type="number" max="0" value="${esc(s.minBal)}"></div>`+`<div style="grid-column:1/-1"><label>英会話をやる曜日(やらないと減る)</label><div class="row">${"日月火水木金土".split("").map((c,i)=>`<label style="display:flex;gap:4px;align-items:center;margin:0;color:var(--ink)"><input type="checkbox" class="ekd" value="${i}" ${String(s.ekwDays).includes(String(i))?"checked":""} style="min-height:auto;width:22px;height:22px">${c}</label>`).join("")}</div></div><div><label for="s17">この時刻以降は交換できない</label><input id="s17" type="time" value="${esc(s.lateStop)}"></div>`+num("s8","連続ボーナスの日数",s.streakDays,2)+num("s9","連続ボーナスの分",s.streakMin,1)+num("s10","アイテムが出る確率(%)",s.drop,0)+num("s12","同じ問題を出さない日数",s.recentDays,0)+
+  `<div style="grid-column:1/-1"><label for="s1">テストの点数ごとの分(10点満点で「点:分」をカンマ区切り)</label><input id="s1" style="width:100%" value="${esc(s.scoreTbl)}"></div>`+num("s2","テストの問題数",s.qn,3)+num("s4","1日の上限(分)",s.cap,15)+num("s5","ボーナス込みの上限(分)",s.bonusCap,15)+num("s6","トイレ掃除イベントの間隔(日・土日に出ます)",s.toiletDays,1)+num("s7","トイレ掃除でもらえる分",s.toiletMin,1)+num("s13","ダンス課題曲クリアでもらえる分",s.danceMin,1)+num("s14","ミッションなしの日に減る分(0で止める)",s.decayMin,0)+num("s16","英会話をしなかった日に減る分(0で止める)",s.ekwMin,0)+num("s18","挑戦しなかった教科1つにつき減る分(0で止める)",s.subjMin,0)+num("s20","いい加減とみなす点数(10点満点でこの点以下)",s.sloppyPts,0)+num("s21","いい加減とみなす速さ(1問あたり秒未満)",s.sloppySec,0)+num("s23","調べているとみなす遅さ(1問あたり平均この秒数を超える・0で止める)",s.slowSec,0)+num("s24","テスト中にアプリを離れたら調べている判定(秒・0で止める)",s.awaySec,0)+num("s22","いい加減・調べているときに減る分(0で止める)",s.sloppyMin,0)+`<div><label for="s19">バンクの下限(マイナス、分)</label><input id="s19" type="number" max="0" value="${esc(s.minBal)}"></div>`+`<div style="grid-column:1/-1"><label>英会話をやる曜日(やらないと減る)</label><div class="row">${"日月火水木金土".split("").map((c,i)=>`<label style="display:flex;gap:4px;align-items:center;margin:0;color:var(--ink)"><input type="checkbox" class="ekd" value="${i}" ${String(s.ekwDays).includes(String(i))?"checked":""} style="min-height:auto;width:22px;height:22px">${c}</label>`).join("")}</div></div><div><label for="s17">この時刻以降は交換できない</label><input id="s17" type="time" value="${esc(s.lateStop)}"></div>`+num("s8","連続ボーナスの日数",s.streakDays,2)+num("s9","連続ボーナスの分",s.streakMin,1)+num("s10","アイテムが出る確率(%)",s.drop,0)+num("s25","イベント(20問の日・高難易度5倍の日)が起きる確率(%)",s.evPct,0)+
   `<div><label for="s11">新しい暗証番号(変えるときだけ)</label><input id="s11" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div></div><button class="btn red" style="margin-top:12px">ルールを保存</button></form>
   <h3>お手伝い・レッスンの編集</h3><p class="note">1行に1つ「名前|分|メモ」。例：お風呂そうじ|15|浴そうを洗う</p><form id="taskf"><textarea id="tasks">${esc(S.tasks.map(t=>t.name+"|"+t.min+"|"+(t.memo||"")).join("\n"))}</textarea><button class="btn red" style="margin-top:8px">保存</button></form>
   <h3>社会の問題を追加</h3><p class="note">学校のワークやテスト範囲を、1行に1問「分野|問題|正解|まちがい1|まちがい2|まちがい3」で入れると社会ミックスに混ざります。いま追加した問題：${customQ().length}問</p><form id="qf"><textarea id="qtext" placeholder="歴史|鎌倉幕府を開いたのは？|源頼朝|足利尊氏|平清盛|徳川家康"></textarea><div class="row" style="margin-top:8px"><button class="btn red">追加</button><button class="btn ghost" type="button" data-a="qreset">追加した問題を消す</button></div></form>
@@ -452,8 +763,8 @@ function render(){if(view!=="parent")unlocked=0;setTimeout(()=>{const i=document
 const qkey=q=>(q.q+"|"+qText(q)).slice(0,90);
 /* 最近(既定3日)出た問題とテスト内の重複を避ける */
 function newQ(){const h=S.seen[qz.mid]||(S.seen[qz.mid]={}),lim=addDays(today(),-S.set.recentDays);let q;
-  for(let k=0;k<80;k++){q=qz.gen();const key=qkey(q);if(qz.seen.has(key))continue;if(k<60&&h[key]&&h[key]>lim)continue;break}
-  const key=qkey(q);qz.seen.add(key);h[key]=today();const ks=Object.keys(h);if(ks.length>500)ks.sort((a,b)=>h[a]<h[b]?-1:1).slice(0,ks.length-500).forEach(k=>delete h[k]);return q}
+  let best=null,bd="9";for(let k=0;k<200;k++){q=qz.gen();const key=qkey(q);if(qz.seen.has(key))continue;const d=h[key]||"";if(!d){best=q;break}if(d<bd){bd=d;best=q}}if(best)q=best;
+  const key=qkey(q);qz.seen.add(key);h[key]=today();const ks=Object.keys(h);if(ks.length>3000)ks.sort((a,b)=>h[a]<h[b]?-1:1).slice(0,ks.length-3000).forEach(k=>delete h[k]);return q}
 function setQ(q){qz.q=q;qz.picked=null;qz.sel=[];qz.right=false;qz.typed=""}
 /* 点数に応じて1分単位：満点でquizMin分、正答率に比例(四捨五入) */
 /* 点数表(10点満点に換算)：「6:2,7:4」=6点で2分、7点で4分。表にない低い点は0分 */
@@ -464,10 +775,10 @@ function finish(){qz.done=true;roll();
   /* いい加減判定：10点満点で sloppyPts 点以下、または1問あたり sloppySec 秒未満で終えた */
   /* 調べている判定：1問あたり平均 slowSec 秒を超えた、またはテスト中にアプリを awaySec 秒以上離れた */
   const secs=(Date.now()-qz.t0)/1000,st=S.set;
-  qz.why=st.sloppyMin<=0?"":qz.score/qz.n*10<=st.sloppyPts?"low":secs<qz.n*st.sloppySec?"fast":st.slowSec>0&&secs>qz.n*st.slowSec?"slow":st.awaySec>0&&(qz.away||0)/1000>=st.awaySec?"away":"";
+  qz.why=st.sloppyMin<=0?"":qz.score/qz.n*10<=st.sloppyPts?"low":secs<qz.n*st.sloppySec?"fast":st.slowSec>0&&secs>qLim()?"slow":st.awaySec>0&&(qz.away||0)/1000>=st.awaySec?"away":"";
   qz.sloppy=!!qz.why;
   if(qz.sloppy){const c=Math.min(st.sloppyMin,Math.max(0,S.balance-st.minBal));S.balance-=c;addLog(-c,qz.name+(qz.why==="slow"||qz.why==="away"?" 調べている判定":" いい加減"));qz.lost=c;save();return}
-  S.tried=S.tried||{};S.tried[qz.mid]=today();qz.got=0;qz.item=null;if(quizPrize(qz.score,qz.n)>0){if(!S.doneToday[qz.mid]){qz.got=earn(quizPrize(qz.score,qz.n),qz.name+" 合格 "+qz.score+"/"+qz.n);if(qz.got){S.doneToday[qz.mid]=true;qz.item=drop(S.set.drop)}}save()}else render()}
+  S.tried=S.tried||{};S.tried[qz.mid]=today();qz.got=0;qz.item=null;HARD=false;if(quizPrize(qz.score,qz.n)>0){if(!S.doneToday[qz.mid]){qz.got=earn(quizPrize(qz.score,qz.n)*(qz.mult||1),qz.name+" 合格 "+qz.score+"/"+qz.n+(qz.mult>1?" ×"+qz.mult:""),qz.mult>1||undefined);if(qz.got){S.doneToday[qz.mid]=true;qz.item=drop(S.set.drop)}}save()}else render()}
 
 document.addEventListener("click",e=>{
   const g=e.target.closest("[data-go]");if(g){view=g.dataset.go;render();scrollTo(0,0);return}
@@ -480,7 +791,7 @@ document.addEventListener("click",e=>{
   else if(a==="uok"||a==="redeem"){let m;if(a==="uok"){const x=S.useReq.find(x=>x.id===b.dataset.id);if(!x)return;m=x.min}else m=+b.dataset.m;
     if(redeem(m)){if(a==="uok")S.useReq=S.useReq.filter(x=>x.id!==b.dataset.id);save()}}
   else if(a==="endplay"){const left=S.play?Math.floor((S.play.endsAt-Date.now())/60000):0;if(left>0){S.balance+=left;S.usedToday=Math.max(0,S.usedToday-left);addLog(left,"早めに終了(返却)")}S.play=null;save()}
-  else if(a==="qstart"){const m=AUTO.find(x=>x.id===b.dataset.id);if(!m)return;qz={mid:m.id,name:m.name,gen:m.gen,n:S.set.qn,i:0,score:0,miss:[],seen:new Set(),t0:Date.now()};setQ(newQ());view="mission";render();scrollTo(0,0)}
+  else if(a==="qstart"){const m=AUTO.find(x=>x.id===b.dataset.id);if(!m)return;const ev=S.doneToday[m.id]?null:evFor(m.id);HARD=!!ev&&ev.type==="hard";qz={mid:m.id,name:m.name+(ev?"【"+EVT[ev.type].name+"】":""),gen:m.gen,n:ev&&ev.type==="big"?Math.max(20,S.set.qn):S.set.qn,ev:ev&&ev.type,mult:ev?EVT[ev.type].mult:1,i:0,score:0,miss:[],seen:new Set(),t0:Date.now()};setQ(newQ());view="mission";render();scrollTo(0,0)}
   else if(a==="pick"){qz.picked=+b.dataset.i;if(qz.q.opts[qz.picked]===qz.q.a)qz.score++;else qz.miss.push(qz.q);render()}
   else if(a==="sel"){qz.sel.push(+b.dataset.i);render()}
   else if(a==="unsel"){qz.sel.splice(+b.dataset.k,1);render()}
@@ -489,10 +800,11 @@ document.addEventListener("click",e=>{
   else if(a==="skip"){if(!(S.items.skip>0))return;S.items.skip--;qz.score++;toast("スキップ！正解あつかいです");if(qz.i+1<qz.n){qz.i++;setQ(newQ());save()}else finish()}
   else if(a==="change"){if(!(S.items.change>0))return;S.items.change--;setQ(newQ());toast("問題をチェンジしました");save()}
   else if(a==="next"){if(qz.i+1<qz.n){qz.i++;setQ(newQ());render()}else finish()}
-  else if(a==="qquit"){qz=null;render()}
+  else if(a==="qquit"){qz=null;HARD=false;render()}
   else if(a==="done"){const t=taskOf(b.dataset.id);if(!t)return;if(t.id!=="toilet"&&t.id!=="dance"&&taskDone(t.id))return toast("今日はもう承認済みです。また明日！");ask({kind:"task",id:t.id,title:t.name+"をやった！ +"+t.min+"分"})}
   else if(a==="ok"||a==="ng"){const i=S.pending.findIndex(x=>x.id===b.dataset.id);if(i<0)return;const x=S.pending.splice(i,1)[0];if(a==="ok")approveTask(x);save()}
   else if(a==="give"){const k=b.dataset.k;S.items[k]=(S.items[k]||0)+1;toast(IT[k]+"をあげました");save()}
+  else if(a==="evnow"){const left=AUTO.filter(x=>!S.doneToday[x.id]);if(!left.length)return toast("今日の教科はぜんぶクリア済みです");S.evForce={d:today(),type:b.dataset.t,mid:pick(left).id};toast(EVT[b.dataset.t].name+"："+AUTO.find(x=>x.id===S.evForce.mid).short);save()}
   else if(a==="toiletnow"){S.toiletForce=today();toast("トイレ掃除イベントを発生させました");save()}
   else if(a==="lock"){unlocked=0;render()}
   else if(a==="backup"){const txt="SGT1:"+JSON.stringify(S);const done=()=>toast("コピーしました。メモ帳などに貼って保存してください");try{navigator.clipboard.writeText(txt).then(done,()=>{$("#rest").value=txt;toast("コピーできなかったので下の欄に出しました")})}catch(e){$("#rest").value=txt;toast("下の欄の文字をコピーしてください")}}
@@ -507,7 +819,7 @@ document.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
   else if(f.id==="ansf"){if(!qz||qz.picked!=null)return;const v=$("#ansin").value.trim();if(!v)return;qz.typed=v;qz.picked=1;qz.right=qz.q.alts.some(x=>nrm(x)===nrm(v));if(qz.right)qz.score++;else qz.miss.push(qz.q);render();const nb=document.querySelector('[data-a="next"]');if(nb)nb.focus()}
   else if(f.id==="schf"){const sc=Math.round(+$("#schs").value);if(!(sc>=0&&sc<=100))return toast("0〜100の点数を入れてください");const m=schMin(sc);if(!m)return toast("85点以上で時間がもらえます。次がんばろう！");ask({kind:"task",id:"school",sc,title:"小テスト "+sc+"点 +"+m+"分"})}
   else if(f.id==="adjf"){const m=Math.round(+$("#adjm").value||0);if(!m)return;S.balance=Math.max(S.set.minBal,S.balance+m);addLog(m,"保護者が調整："+($("#adjn").value||"").slice(0,40));save()}
-  else if(f.id==="setf"){const n=(id,lo)=>Math.max(lo,Math.round(+$(id).value||0));const cap=n("#s4",15);S.set={pass:S.set.pass,scoreTbl:($("#s1").value||"").replace(/\s/g,"")||DEF_SET.scoreTbl,qn:Math.min(50,n("#s2",3)),quizMin:S.set.quizMin,byScore:1,cap,bonusCap:Math.max(cap,n("#s5",15)),toiletDays:n("#s6",1),toiletMin:n("#s7",1),danceMin:n("#s13",1),decayMin:n("#s14",0),ekwMin:n("#s16",0),subjMin:n("#s18",0),sloppyPts:n("#s20",0),sloppySec:n("#s21",0),slowSec:n("#s23",0),awaySec:n("#s24",0),sloppyMin:n("#s22",0),minBal:Math.min(0,Math.round(+$("#s19").value||0)),ekwDays:[...document.querySelectorAll(".ekd:checked")].map(x=>x.value).join(""),lateStop:$("#s17").value||"",streakDays:n("#s8",2),streakMin:n("#s9",1),drop:Math.min(100,n("#s10",0)),recentDays:Math.min(30,n("#s12",0)),pin:S.set.pin,pinH:S.set.pinH};const np=$("#s11").value.trim();if(np&&!/^\d{4}$/.test(np))return toast("暗証番号は数字4桁にしてください");(np?setPin(np):Promise.resolve()).then(()=>{toast("ルールを保存しました");save()})}
+  else if(f.id==="setf"){const n=(id,lo)=>Math.max(lo,Math.round(+$(id).value||0));const cap=n("#s4",15);S.set={pass:S.set.pass,scoreTbl:($("#s1").value||"").replace(/\s/g,"")||DEF_SET.scoreTbl,qn:Math.min(50,n("#s2",3)),quizMin:S.set.quizMin,byScore:1,cap,bonusCap:Math.max(cap,n("#s5",15)),toiletDays:n("#s6",1),toiletMin:n("#s7",1),danceMin:n("#s13",1),decayMin:n("#s14",0),ekwMin:n("#s16",0),subjMin:n("#s18",0),sloppyPts:n("#s20",0),sloppySec:n("#s21",0),slowSec:n("#s23",0),awaySec:n("#s24",0),sloppyMin:n("#s22",0),minBal:Math.min(0,Math.round(+$("#s19").value||0)),ekwDays:[...document.querySelectorAll(".ekd:checked")].map(x=>x.value).join(""),lateStop:$("#s17").value||"",streakDays:n("#s8",2),streakMin:n("#s9",1),drop:Math.min(100,n("#s10",0)),evPct:Math.min(100,n("#s25",0)),recentDays:S.set.recentDays,pin:S.set.pin,pinH:S.set.pinH};const np=$("#s11").value.trim();if(np&&!/^\d{4}$/.test(np))return toast("暗証番号は数字4桁にしてください");(np?setPin(np):Promise.resolve()).then(()=>{toast("ルールを保存しました");save()})}
   else if(f.id==="taskf"){const t=$("#tasks").value.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(p=>p[0]).map((p,i)=>({id:"t"+i+"-"+p[0].slice(0,10),name:p[0].slice(0,40),min:Math.max(1,Math.round(+p[1]||15)),memo:(p[2]||"").slice(0,60)}));if(!t.length)return toast("1つ以上入れてください");S.tasks=t;toast("保存しました");save()}
   else if(f.id==="qf"){const add=$("#qtext").value.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(p=>p.length>=4&&p.every(Boolean)).map(p=>p.slice(0,6).map(x=>x.slice(0,120)));if(!add.length)return toast("形式：分野|問題|正解|まちがい1|まちがい2|まちがい3");S.questions=customQ().concat(add);toast(add.length+"問を追加しました");save()}
 });
