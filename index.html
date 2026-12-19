@@ -330,7 +330,7 @@ let view="home",ref=null,writing=false,again=false,unlocked=0,qz=null;
 const customQ=()=>Array.isArray(S.questions)?S.questions.filter(r=>Array.isArray(r)&&r.length>=4):[];
 
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2800)}
-function roll(){if(S.day!==today()){S.day=today();S.earnedToday=0;S.usedToday=0;S.doneToday={};decay()}}
+function roll(){if(S.day!==today()){S.day=today();S.earnedToday=0;S.freeToday=0;S.usedToday=0;S.doneToday={};decay()}}
 /* 毎日やらないと減る：ミッションを1つも達成しなかった日ごとに decayMin 分へらす(0分未満にはしない) */
 function decay(){const y=addDays(today(),-1);if(!S.decayThru){S.decayThru=y;return}let d=addDays(S.decayThru,1),lost=0,n=0;
   const md=x=>x.replace(/^\d+-0?(\d+)-0?(\d+)$/,"$1/$2");
@@ -349,7 +349,7 @@ function setSync(m){$("#sync").textContent=m}
 const IT={skip:"スキップチケット",change:"問題チェンジカード"};
 function drop(rate){if(Math.random()*100>=rate)return null;const k=Math.random()<.5?"skip":"change";S.items[k]=(S.items[k]||0)+1;return k}
 /* 時間を足す。bonus=trueならボーナス上限(120分)まで */
-function earn(min,note,bonus){roll();const lim=bonus==="free"?1e9:bonus?S.set.bonusCap:S.set.cap,g=Math.min(min,Math.max(0,lim-S.earnedToday));if(g<=0){toast("今日の上限("+lim+"分)に達しています");return 0}S.balance+=g;S.earnedToday+=g;addLog(g,note);
+function earn(min,note,bonus){roll();const lim=bonus==="free"?1e9:bonus?S.set.bonusCap:S.set.cap,g=Math.min(min,Math.max(0,lim-S.earnedToday));if(g<=0){toast("今日の上限("+lim+"分)に達しています");return 0}S.balance+=g;if(bonus==="free")S.freeToday=(S.freeToday||0)+g;else S.earnedToday+=g;addLog(g,note);
   if(S.lastDay!==today()){S.streak=S.lastDay===addDays(today(),-1)?S.streak+1:1;S.lastDay=today();if(S.streak%S.set.streakDays===0){const b=earn(S.set.streakMin,S.streak+"日連続ボーナス",true),it=drop(100);setTimeout(()=>toast(S.streak+"日連続！"+(b?"ボーナス +"+b+"分・":"")+IT[it]+"GET"),2900)}}return g}
 const useOk=m=>S.balance>=m;
 /* 暗証番号はハッシュで保存(ページには書かない) */
@@ -361,12 +361,12 @@ const hasPin=()=>!!(S.set.pinH||S.set.pin!=null);
 let pend=null;
 function ask(act){pend=act;$("#mt").textContent=act.title;$("#mm").textContent="保護者にスマホを渡して、4桁の暗証番号を入れてもらおう。";$("#mpin").value="";$("#modal").hidden=false;setTimeout(()=>$("#mpin").focus(),50)}
 function closeM(){$("#modal").hidden=true;pend=null}
-function approveTask(x){if(x.taskId!=="toilet"&&x.taskId!=="dance"&&x.taskId!=="school"){if(taskDone(x.taskId)){toast("今日はもう承認済みです");return}S.taskDay=S.taskDay||{};S.taskDay[x.taskId]=today()}const gt=earn(x.min,x.name,x.bonus);let it=null;if(x.taskId==="toilet"){S.toiletNext=addDays(satOf(today()),S.set.toiletDays);S.toiletForce="";S.items.skip=(S.items.skip||0)+1;it="skip"}else if(gt)it=drop(S.set.drop);if(gt)toast(x.name+" +"+gt+"分"+(it?"・"+IT[it]+"GET":""))}
+function approveTask(x){if(x.taskId!=="toilet"&&x.taskId!=="dance"&&x.taskId!=="school"){if(taskDone(x.taskId)){toast("今日はもう承認済みです");return}S.taskDay=S.taskDay||{};S.taskDay[x.taskId]=today()}const gt=earn(x.min,x.name,x.taskId==="toilet"||x.taskId==="dance"?"free":x.bonus);let it=null;if(x.taskId==="toilet"){S.toiletNext=addDays(satOf(today()),S.set.toiletDays);S.toiletForce="";S.items.skip=(S.items.skip||0)+1;it="skip"}else if(gt)it=drop(S.set.drop);if(gt)toast(x.name+" +"+gt+"分"+(it?"・"+IT[it]+"GET":""))}
 const isLate=()=>{const[h,mi]=String(S.set.lateStop||"").split(":").map(Number);if(!isFinite(h))return false;const d=new Date();return d.getHours()*60+d.getMinutes()>=h*60+(mi||0)};
 function redeem(m){if(isLate()){toast(S.set.lateStop+"以降はゲーム時間に交換できません");return false}if(!useOk(m)){toast("残高が足りません");return false}if(S.play){toast("いまゲーム中です。終了してからにしてください");return false}roll();S.balance-=m;S.usedToday+=m;S.play={endsAt:Date.now()+m*60000,min:m};addLog(-m,"ゲームに交換(保護者が承認)");toast(m+"分を引きました。タイマー開始");view="home";return true}
 const taskDone=id=>!!(S.taskDay&&S.taskDay[id]===today());
 const schMin=sc=>sc>=100?15:sc>=90?10:sc>=85?5:0;
-const taskOf=id=>id==="dance"?{id:"dance",name:"ダンス課題曲クリア",min:S.set.danceMin,bonus:"free"}:id==="toilet"?{id:"toilet",name:"トイレ掃除イベント",min:S.set.toiletMin,bonus:true}:S.tasks.find(t=>t.id===id);
+const taskOf=id=>id==="dance"?{id:"dance",name:"ダンス課題曲クリア",min:S.set.danceMin,bonus:"free"}:id==="toilet"?{id:"toilet",name:"トイレ掃除イベント",min:S.set.toiletMin,bonus:"free"}:S.tasks.find(t=>t.id===id);
 /* トイレ掃除：2週間に1回、土日だけ出る */
 const dow=ds=>{const[y,m,d]=ds.split("-").map(Number);return new Date(y,m-1,d).getDay()};
 const satOf=ds=>{const w=dow(ds);return addDays(ds,w===0?-1:6-w)};
@@ -374,7 +374,7 @@ const toiletOn=()=>{const t=today(),w=dow(t);return S.toiletForce===t||(t>=S.toi
 const toiletShow=()=>{const t=today();let d=S.toiletNext>t?S.toiletNext:t;d=satOf(d);if(d<S.toiletNext)d=addDays(d,7);return d};
 const fmt=ms=>{const s=Math.ceil(ms/1000);return Math.floor(s/60)+":"+pad(s%60)};
 
-function header(){roll();$("#bal").innerHTML=(S.balance<0?"−"+esc(-S.balance):esc(S.balance))+"<small>分</small>";const bc=S.set.bonusCap;$("#barI").style.width=Math.min(100,S.earnedToday/bc*100)+"%";$("#barM").style.left=(S.set.cap/bc*100)+"%";$("#today").textContent="今日かせいだ時間 "+S.earnedToday+" / "+S.set.cap+"分(ボーナスで"+bc+"分まで)";
+function header(){roll();$("#bal").innerHTML=(S.balance<0?"−"+esc(-S.balance):esc(S.balance))+"<small>分</small>";const bc=S.set.bonusCap;$("#barI").style.width=Math.min(100,S.earnedToday/bc*100)+"%";$("#barM").style.left=(S.set.cap/bc*100)+"%";$("#today").textContent="今日かせいだ時間 "+S.earnedToday+" / "+S.set.cap+"分(ボーナスで"+bc+"分まで)"+(S.freeToday>0?"　上限外 +"+S.freeToday+"分":"");
   $("#streak").textContent="連続 "+(S.lastDay===today()||S.lastDay===addDays(today(),-1)?S.streak:0)+"日";$("#inv").textContent="スキップ "+(S.items.skip||0)+"・チェンジ "+(S.items.change||0);
   for(const b of document.querySelectorAll("#tabs button"))b.classList.toggle("on",b.dataset.v===view)}
 
@@ -383,7 +383,7 @@ function vHome(){
   if(S.play){const left=S.play.endsAt-Date.now();
     h+=`<div class="play"><div>ゲーム中</div><div class="big" id="cd">${left>0?fmt(left):"0:00"}</div><p>${left>0?"終わったら「終了」を押そう":"時間です！ゲームをやめよう"}</p><button class="btn yel" data-a="endplay">${left>0?"早めに終了(残りは戻る)":"終了"}</button></div>`}
   else{const req=S.useReq.reduce((a,x)=>a+x.min,0);h+=`<h2>ゲーム時間を使う</h2><p class="note">使いたい時間を選んだら、保護者にスマホを渡して暗証番号を入れてもらおう。承認されるとバンクから引かれてタイマーが始まります。</p><div class="row">`+[15,30,60].map(m=>`<button class="btn red" data-a="use" data-m="${m}" ${useOk(m+req)?"":"disabled"}>${m}分つかう</button>`).join("")+`</div>`+S.useReq.map(x=>`<div class="card task"><div><b>${esc(x.min)}分 申請中</b><span>${esc(hm(x.t))}　保護者の承認待ち</span></div><button class="btn ghost" data-a="ucancel" data-id="${esc(x.id)}">取り消す</button></div>`).join("")}
-  if(toiletOn())h+=`<div class="card ev task" style="margin-top:20px"><div><b>イベント発生！トイレ掃除</b><span>やりとげると +${S.set.toiletMin}分(ボーナス)</span></div><button class="btn" data-go="mission">見に行く</button></div>`;
+  if(toiletOn())h+=`<div class="card ev task" style="margin-top:20px"><div><b>イベント発生！トイレ掃除</b><span>やりとげると +${S.set.toiletMin}分(1日の上限に関係なく入ります)</span></div><button class="btn" data-go="mission">見に行く</button></div>`;
   const left=AUTO.filter(m=>!S.doneToday[m.id]).length;
   if(!S.play&&isLate())h+=`<p class="note" style="color:var(--red);font-weight:800">${esc(S.set.lateStop)}以降はゲーム時間に交換できません。また明日！</p>`;
   if(S.set.ekwMin>0&&String(S.set.ekwDays).includes(String(dow(today())))&&!taskDone("eikaiwa"))h+=`<div class="card task" style="margin-top:20px;border:2px solid var(--red)"><div><b>今日の英会話はまだです</b><span>やらないと、明日バンクから${S.set.ekwMin}分へります</span></div><button class="btn red" data-go="mission">やる</button></div>`;
@@ -424,7 +424,7 @@ function vMission(){
   h+=`<h2 style="margin-top:28px">お手伝い・レッスン</h2><p class="note">終わったら「やった！」を押して、保護者にスマホを渡して暗証番号を入れてもらおう。</p>`;
   h+=`<div class="card task"><div><b>学校の小テスト</b><span>100点 +15分・90点以上 +10分・85点以上 +5分(ボーナス)</span><form id="schf" class="row" style="margin-top:8px"><input id="schs" type="number" inputmode="numeric" min="0" max="100" placeholder="点数" style="width:110px" aria-label="小テストの点数"><button class="btn red">申請</button></form></div></div>`;
   {const p=S.pending.some(x=>x.taskId==="dance");h+=`<div class="card ev task"><div><b>ダンス課題曲クリア</b><span>課題曲をクリアしたら +${S.set.danceMin}分。1日の上限に関係なく入ります</span></div><button class="btn" data-a="done" data-id="dance" ${p?"disabled":""}>${p?"承認待ち":"クリア！"}</button></div>`}
-  if(toiletOn()){const p=S.pending.some(x=>x.taskId==="toilet");h+=`<div class="card ev task"><div><b>イベント：トイレ掃除</b><span>${S.set.toiletDays}日に1回、土日だけのイベント。+${S.set.toiletMin}分(ボーナス、1日${S.set.bonusCap}分まで)</span></div><button class="btn" data-a="done" data-id="toilet" ${p?"disabled":""}>${p?"承認待ち":"やった！"}</button></div>`}
+  if(toiletOn()){const p=S.pending.some(x=>x.taskId==="toilet");h+=`<div class="card ev task"><div><b>イベント：トイレ掃除</b><span>${S.set.toiletDays}日に1回、土日だけのイベント。+${S.set.toiletMin}分。1日の上限に関係なく入ります</span></div><button class="btn" data-a="done" data-id="toilet" ${p?"disabled":""}>${p?"承認待ち":"やった！"}</button></div>`}
   else h+=`<p class="note">次のトイレ掃除イベント：${esc(toiletShow().replace(/^\d+-0?(\d+)-0?(\d+)$/,"$1月$2日"))}(土)・翌日(日)</p>`;
   h+=S.tasks.map(t=>{const p=S.pending.some(x=>x.taskId===t.id&&x.day===today()),dn=taskDone(t.id);return `<div class="card task"><div><b>${esc(t.name)}</b><span>${esc(t.memo||"")}　+${esc(t.min)}分(1日1回)</span>${dn?`<span class="tag done">今日クリア</span>`:""}</div><button class="btn ${dn?"ghost":"red"}" data-a="done" data-id="${esc(t.id)}" ${p||dn?"disabled":""}>${dn?"また明日":p?"承認待ち":"やった！"}</button></div>`}).join("");
   return h}
@@ -434,7 +434,7 @@ function vParent(){
   const s=S.set,num=(id,l,v,min)=>`<div><label for="${id}">${l}</label><input id="${id}" type="number" min="${min}" value="${esc(v)}"></div>`;
   return `<h2>保護者メニュー</h2><div class="row"><button class="btn ghost" data-a="lock">ロックする</button></div>
   <h3>ゲーム時間の申請(${S.useReq.length})</h3>`+(S.useReq.length?S.useReq.map(x=>`<div class="card task"><div><b>${esc(x.min)}分 つかいたい</b><span>${esc(hm(x.t))}　残高 ${esc(S.balance)}分</span></div><div class="row"><button class="btn red" data-a="uok" data-id="${esc(x.id)}">承認して引く</button><button class="btn ghost" data-a="ung" data-id="${esc(x.id)}">却下</button></div></div>`).join(""):`<p class="note">ありません</p>`)+`<p class="note">申請なしで今すぐ引き換える：</p><div class="row">`+[15,30,60].map(m=>`<button class="btn" data-a="redeem" data-m="${m}" ${useOk(m)?"":"disabled"}>${m}分 引き換え</button>`).join("")+`</div>
-  <h3>お手伝い・レッスンの承認待ち(${S.pending.length})</h3>`+(S.pending.length?S.pending.map(x=>`<div class="card task"><div><b>${esc(x.name)}</b><span>${esc(hm(x.t))}　+${esc(x.min)}分${x.bonus?"(ボーナス)":""}</span></div><div class="row"><button class="btn red" data-a="ok" data-id="${esc(x.id)}">承認</button><button class="btn ghost" data-a="ng" data-id="${esc(x.id)}">却下</button></div></div>`).join(""):`<p class="note">ありません</p>`)+
+  <h3>お手伝い・レッスンの承認待ち(${S.pending.length})</h3>`+(S.pending.length?S.pending.map(x=>`<div class="card task"><div><b>${esc(x.name)}</b><span>${esc(hm(x.t))}　+${esc(x.min)}分${x.taskId==="dance"||x.taskId==="toilet"||x.bonus==="free"?"(上限外)":x.bonus?"(ボーナス)":""}</span></div><div class="row"><button class="btn red" data-a="ok" data-id="${esc(x.id)}">承認</button><button class="btn ghost" data-a="ng" data-id="${esc(x.id)}">却下</button></div></div>`).join(""):`<p class="note">ありません</p>`)+
   `<h3>時間・アイテムを手動で調整</h3><form id="adjf" class="row"><input id="adjm" type="number" step="5" value="15" style="width:110px" aria-label="分"><input id="adjn" placeholder="理由(例：テストでがんばった)" aria-label="理由"><button class="btn">追加</button></form><p class="note">マイナスの数で減らせます。手動の調整は1日の上限に数えません。</p>
   <div class="row"><button class="btn ghost sm" data-a="give" data-k="skip">スキップチケットをあげる</button><button class="btn ghost sm" data-a="give" data-k="change">問題チェンジカードをあげる</button><button class="btn ghost sm" data-a="toiletnow">トイレ掃除イベントを今すぐ発生</button></div>
   <h3>ルール</h3><form id="setf"><div class="grid2">`+
