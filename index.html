@@ -886,7 +886,7 @@ function setSync(m){$("#sync").textContent=m}
 const IT={skip:"スキップチケット",change:"問題チェンジカード",tlong:"時間のびーる券",hint:"ヒントメガネ",guard:"マイナスガード",dbl:"ダブル券",fifty:"50:50カード",charm:"ダブルアップお守り"};
 const ITI={skip:"⏭",change:"🔄",tlong:"⏱",hint:"💡",guard:"🛡",dbl:"✖2",fifty:"🎯",charm:"🍀"};
 const ITD={skip:"テスト中に1問とばして正解あつかい",change:"テスト中に問題を別の問題に変える",tlong:"テスト1回の制限時間が2倍",hint:"1問だけ答えの最初の1文字が見える",guard:"次のサボりのマイナスを1回だけ0分に(自動で使われます)",dbl:"使ったテストで合格すると、もらえる分が2倍",fifty:"選択問題でまちがいの選択肢を2つ消す",charm:"次のダブルアップ1回だけ当たる確率が50%"};
-const ITW={skip:20,change:20,tlong:12,hint:14,guard:8,dbl:8,fifty:12,charm:6};
+const ITW={skip:20,change:20,tlong:12,hint:14,guard:8,dbl:8,fifty:12,charm:1};
 function drop(rate){if(Math.random()*100>=rate)return null;let r=Math.random()*Object.values(ITW).reduce((a,b)=>a+b,0),k="skip";for(const[x,w]of Object.entries(ITW)){if(r<w){k=x;break}r-=w}S.items[k]=(S.items[k]||0)+1;return k}
 /* 時間を足す。bonus=trueならボーナス上限(120分)まで */
 function earn(min,note,bonus){roll();const lim=bonus==="free"?1e9:bonus?S.set.bonusCap:S.set.cap,g=Math.min(min,Math.max(0,lim-S.earnedToday));if(g<=0){toast("今日の上限("+lim+"分)に達しています");return 0}S.balance+=g;if(bonus==="free")S.freeToday=(S.freeToday||0)+g;else S.earnedToday+=g;addLog(g,note);
