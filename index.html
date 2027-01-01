@@ -44,7 +44,7 @@ h3{font-size:18px;margin:22px 0 8px}
 p.note{color:var(--sub);font-size:14px;margin:4px 0 12px}
 .card{background:var(--card);border-radius:16px;padding:16px;margin:10px 0}
 .reel{font-size:84px;line-height:1.1;text-align:center;margin:8px auto;width:130px;height:130px;display:grid;place-items:center;border-radius:24px;background:#fff8d6;box-shadow:inset 0 0 0 4px #ffd23f}.reel.dev{background:#2a1233;box-shadow:inset 0 0 0 4px #ff3cac}.reel.stop{animation:pop .4s ease-out}@keyframes pop{50%{transform:scale(1.15)}}@media(prefers-reduced-motion:reduce){.reel.stop{animation:none}}
-.dup{background:linear-gradient(135deg,#0f5132,#14866d);color:#fff}.dup b{font-size:20px}
+.dup{background:linear-gradient(135deg,#0f5132,#14866d);color:#fff;transition:background .3s}.dup.win{background:linear-gradient(135deg,#ffb800,#ffd23f,#fff3b0);color:#3a2a00;box-shadow:0 0 0 4px #ffd23f,0 0 24px #ffd23f}.dup.lose{background:linear-gradient(135deg,#2a1233,#5b1035);color:#fff}.dures{margin:8px 0;padding:10px 12px;border-radius:14px;font-weight:800;font-size:18px}.dures.w{background:#ffd23f;color:#3a2a00}.dures.l{background:#ff3cac33;color:#fff;border:2px solid #ff3cac}.dup b{font-size:20px}
 .evx{background:linear-gradient(135deg,#3b2bd1,#8a2be2,#ff3cac);color:#fff;border:3px solid #ffd23f}.evx b{font-size:21px}.evx span{color:#fff!important;font-weight:800}
 .lucky{background:linear-gradient(135deg,#ff5a36,#ff9f1c,#ffd23f);color:#fff;border:3px solid #ffd23f;box-shadow:0 0 0 3px #ff5a36;animation:luck 1.6s ease-in-out infinite}.lucky b{font-size:22px}.lucky span{color:#fff!important;font-weight:800}@keyframes luck{50%{transform:scale(1.02)}}@media(prefers-reduced-motion:reduce){.lucky{animation:none}}
 .card.ev{background:var(--yel);color:#1d1b3a}.card.ev span{color:#4a4630}
@@ -729,7 +729,7 @@ const duS=()=>{const t=today();if(!S.du||S.du.day!==t)S.du={day:t,net:0,pot:S.du
 let duSpin=0;
 const duRoom=()=>S.set.duCap-duS().net;
 const duRand=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296};
-function vDu(){if(!S.set.duOn)return "";const d=duS(),p=d.pot;let h=`<div class="card dup" style="margin-top:20px"><b>🃏 ダブルアップ</b>`;
+function vDu(){if(!S.set.duOn)return "";const d=duS(),p=d.pot;let h=`<div class="card dup ${p&&p.stage==="win"?"win":!p&&d.last&&!d.last.win?"lose":""}" style="margin-top:20px"><b>🃏 ダブルアップ</b>`;if(!p&&d.last)h+=`<div class="dures ${d.last.win?"w":"l"}">${d.last.win?`😇 当たり！ +${esc(d.last.v)}分 受け取りました`:`😈 はずれ… ${esc(d.last.v)}分なくなりました`}</div>`;
   if(p&&p.stage==="pick")h+=`<p style="margin:6px 0">${esc(p.v)}分をかけています。😇 天使なら当たり(2倍)、😈 悪魔ならはずれ！</p><div class="reel" id="reel" aria-live="polite">😇</div><div class="row" style="justify-content:center"><button class="btn yel" data-a="dupick">回す！</button></div>`;
   else if(p&&p.stage==="win"){const can=p.v<=S.set.duMax&&p.v*2<=duRoom();h+=`<p style="margin:6px 0;font-size:20px;font-weight:800">😇 天使！当たり！ ${esc(p.v)}分</p><div class="row"><button class="btn red" data-a="dutake">${esc(p.v)}分を受け取る</button><button class="btn yel" data-a="duagain" ${can?"":"disabled"}>もう一回ダブルアップ(${esc(p.v*2)}分をねらう)</button></div>${can?"":`<p style="margin:6px 0 0;font-size:13px">これ以上はかけられません(1回${esc(S.set.duMax)}分まで・今日の増える上限)</p>`}`}
   else{const room=duRoom();h+=`<p style="margin:6px 0">ためた時間を15分単位でかけて、当たれば2倍、はずれたら0分。1回${esc(S.set.duMax)}分まで、今日はあと <b>${esc(Math.max(0,room))}分</b> 増やせます。</p><div class="row">`+[15,30,45,60].filter(b=>b<=S.set.duMax).map(b=>`<button class="btn" data-a="dubet" data-m="${b}" ${S.balance>=b&&b<=room?"":"disabled"}>${b}分かける</button>`).join("")+`</div>`}
@@ -883,13 +883,13 @@ document.addEventListener("click",e=>{
   else if(a==="skipadj"){const k=b.dataset.k,mo=today().slice(0,7);S[k]=S[k]||{};S[k][mo]=Math.max(0,(S[k][mo]||0)+ +b.dataset.d);addLog(0,(k==="ekwSkip"?"英会話":"教科テスト")+"のサボり回数を"+S[k][mo]+"回に修正(保護者)");save()}
   else if(a==="adj"){const v=Math.abs(Math.round(+$("#adjm").value||0));if(!v)return toast("分を入れてください");const m=v*(+b.dataset.s);S.balance+=m;toast((m>0?"+":"")+m+"分 調整しました");addLog(m,"保護者が調整："+($("#adjn").value||"").slice(0,40));save()}
   else if(a==="omikuji"){const u=sup();if(u.omi||!u.omiOk)return;let r=duRand()*100,o=OMI[OMI.length-1];for(const x of OMI){if(r<x[3]){o=x;break}r-=x[3]}u.omi=o[0];let t="⛩ "+o[0]+"！";if(o[1]){gift(o[1],"おみくじ "+o[0]);t+=" +"+o[1]+"分"}else if(o[2]){const it=drop(100);addLog(0,"おみくじ "+o[0]+"："+IT[it]);t+=" "+IT[it]+"GET"}else addLog(0,"おみくじ "+o[0]);toast(t);save()}
-  else if(a==="dubet"){const m=+b.dataset.m,d=duS();if(d.pot)return;if(m>S.set.duMax||S.balance<m||m>duRoom())return toast("その時間はかけられません");S.balance-=m;d.net-=m;d.n++;d.pot={v:m,bet:m,stage:"pick"};addLog(-m,"ダブルアップに"+m+"分かけた");save()}
+  else if(a==="dubet"){const m=+b.dataset.m,d=duS();if(d.pot)return;if(m>S.set.duMax||S.balance<m||m>duRoom())return toast("その時間はかけられません");S.balance-=m;d.net-=m;d.n++;d.last=null;d.pot={v:m,bet:m,stage:"pick"};addLog(-m,"ダブルアップに"+m+"分かけた");save()}
   else if(a==="dupick"){const d=duS(),p=d.pot;if(!p||p.stage!=="pick"||duSpin)return;duSpin=1;b.disabled=true;const win=duRand()<S.set.duRate/100,el=$("#reel"),red=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
     const steps=red?[300]:[60,60,60,70,80,90,100,120,140,170,200,240,290,350];let k=0,face=0;
     const tick=()=>{if(k<steps.length){face^=1;if(el){el.textContent=face?"😈":"😇";el.classList.toggle("dev",!!face)}setTimeout(tick,steps[k++])}else{if(el){el.textContent=win?"😇":"😈";el.classList.toggle("dev",!win);el.classList.add("stop")}
-      setTimeout(()=>{duSpin=0;if(win){p.v*=2;p.stage="win";toast("😇 天使！当たり！")}else{addLog(0,"ダブルアップ はずれ("+p.v+"分)");d.pot=null;toast("😈 悪魔… はずれ 0分")}save()},700)}};tick()}
+      setTimeout(()=>{duSpin=0;if(win){p.v*=2;p.stage="win";d.last=null;toast("😇 天使！当たり！")}else{addLog(0,"ダブルアップ はずれ("+p.v+"分)");d.last={win:0,v:p.bet};d.pot=null;toast("😈 悪魔… はずれ 0分")}save()},700)}};tick()}
   else if(a==="duagain"){const d=duS(),p=d.pot;if(!p||p.stage!=="win"||p.v>S.set.duMax||p.v*2>duRoom())return;p.stage="pick";save()}
-  else if(a==="dutake"){const d=duS(),p=d.pot;if(!p||p.stage!=="win")return;S.balance+=p.v;d.net+=p.v;addLog(p.v,"ダブルアップ当たり！受け取り");toast("+"+p.v+"分！");d.pot=null;save()}
+  else if(a==="dutake"){const d=duS(),p=d.pot;if(!p||p.stage!=="win")return;S.balance+=p.v;d.net+=p.v;d.last={win:1,v:p.v};addLog(p.v,"ダブルアップ当たり！受け取り");toast("+"+p.v+"分！");d.pot=null;save()}
   else if(a==="delok"){S.delFlag=null;toast("「ゲームを1つ削除」の表示を消しました");save()}
   else if(a==="evnow"){const left=AUTO.filter(x=>!S.doneToday[x.id]);if(!left.length)return toast("今日の教科はぜんぶクリア済みです");S.evForce={d:today(),type:b.dataset.t,mid:pick(left).id};toast(EVT[b.dataset.t].name+"："+AUTO.find(x=>x.id===S.evForce.mid).short);save()}
   else if(a==="cleannow"){S.cleanForce=today();toast("今日を掃除のラッキーチャンスにしました");save()}
